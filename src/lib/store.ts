@@ -1,4 +1,6 @@
 import crypto from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
 import type {
   AdvisoryLevel,
   GovernanceChecklistInput,
@@ -7,46 +9,90 @@ import type {
   TicketStage,
 } from "@/types/jala-sarathi";
 
+const STATE_FILE = path.join("/tmp", "jala-sarathi-state.json");
+
 const advisoryOverrides: Partial<Record<HarbourId, AdvisoryLevel>> = {};
 
-const ticketsStore = new Map<string, ReliefTicket>([
-  [
-    "JS-AP-2026-8491",
-    {
-      id: "JS-AP-2026-8491",
-      harbourId: "visakhapatnam",
-      craftType: "motorized",
-      stage: "FIELD_VISIT",
-      preliminaryMatch: true,
-      checklistSummary: {
-        hasRegisteredCraft: true,
-        hasFisherIdCard: true,
-        noConcurrentPension: true,
-      },
-      createdAtIso: "2026-12-28T04:15:00.000Z",
-      updatedAtIso: "2026-12-28T09:30:00.000Z",
-      officerNote: "Sample demo ticket: scheduled for jetty physical verification.",
+const DEFAULT_TICKETS: ReliefTicket[] = [
+  {
+    id: "JS-AP-2026-8491",
+    harbourId: "visakhapatnam",
+    craftType: "motorized",
+    stage: "FIELD_VISIT",
+    preliminaryMatch: true,
+    checklistSummary: {
+      hasRegisteredCraft: true,
+      hasFisherIdCard: true,
+      noConcurrentPension: true,
     },
-  ],
-  [
-    "JS-AP-2026-7302",
-    {
-      id: "JS-AP-2026-7302",
-      harbourId: "kakinada",
-      craftType: "traditional",
-      stage: "FDO_REVIEW",
-      preliminaryMatch: true,
-      checklistSummary: {
-        hasRegisteredCraft: true,
-        hasFisherIdCard: true,
-        noConcurrentPension: true,
-      },
-      createdAtIso: "2026-12-27T05:10:00.000Z",
-      updatedAtIso: "2026-12-28T11:45:00.000Z",
-      officerNote: "Sample demo ticket: awaiting Mandal FDO review.",
+    createdAtIso: "2026-12-28T04:15:00.000Z",
+    updatedAtIso: "2026-12-28T09:30:00.000Z",
+    officerNote: "Sample demo ticket: scheduled for jetty physical verification.",
+  },
+  {
+    id: "JS-AP-2026-7302",
+    harbourId: "kakinada",
+    craftType: "traditional",
+    stage: "FDO_REVIEW",
+    preliminaryMatch: true,
+    checklistSummary: {
+      hasRegisteredCraft: true,
+      hasFisherIdCard: true,
+      noConcurrentPension: true,
     },
-  ],
-]);
+    createdAtIso: "2026-12-27T05:10:00.000Z",
+    updatedAtIso: "2026-12-28T11:45:00.000Z",
+    officerNote: "Sample demo ticket: awaiting Mandal FDO review.",
+  },
+];
+
+const ticketsStore = new Map<string, ReliefTicket>(
+  DEFAULT_TICKETS.map((t) => [t.id, t]),
+);
+
+function hydrateFromDisk(): void {
+  if (process.env.VITEST) return;
+  try {
+    if (!fs.existsSync(STATE_FILE)) return;
+    const raw = fs.readFileSync(STATE_FILE, "utf8");
+    const parsed = JSON.parse(raw) as {
+      overrides?: Partial<Record<HarbourId, AdvisoryLevel>>;
+      tickets?: ReliefTicket[];
+    };
+    if (parsed.overrides) {
+      for (const [k, v] of Object.entries(parsed.overrides)) {
+        if (v) advisoryOverrides[k as HarbourId] = v;
+      }
+    }
+    if (Array.isArray(parsed.tickets)) {
+      for (const t of parsed.tickets) {
+        if (t && typeof t.id === "string") {
+          ticketsStore.set(t.id, t);
+        }
+      }
+    }
+  } catch {
+    // Ignore disk read errors and use in-memory state
+  }
+}
+
+function persistToDisk(): void {
+  if (process.env.VITEST) return;
+  try {
+    fs.writeFileSync(
+      STATE_FILE,
+      JSON.stringify({
+        overrides: advisoryOverrides,
+        tickets: Array.from(ticketsStore.values()),
+      }),
+      "utf8",
+    );
+  } catch {
+    // Ignore read-only filesystem errors in serverless environments
+  }
+}
+
+hydrateFromDisk();
 
 export function getHarbourOverride(harbourId: HarbourId): AdvisoryLevel | undefined {
   return advisoryOverrides[harbourId];
@@ -65,6 +111,7 @@ export function setHarbourOverride(
   } else {
     advisoryOverrides[harbourId] = level;
   }
+  persistToDisk();
 }
 
 export function createReliefTicket(input: {
@@ -92,6 +139,7 @@ export function createReliefTicket(input: {
   };
 
   ticketsStore.set(id, ticket);
+  persistToDisk();
   return ticket;
 }
 
@@ -119,5 +167,6 @@ export function updateTicketStage(
     officerNote: officerNote ?? existing.officerNote,
   };
   ticketsStore.set(updated.id, updated);
+  persistToDisk();
   return updated;
 }

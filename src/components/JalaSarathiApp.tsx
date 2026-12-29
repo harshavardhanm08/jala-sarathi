@@ -171,7 +171,7 @@ export function JalaSarathiApp() {
           ticketError={js.ticketError}
           onTrackTicket={(id) => void js.trackTicket(id)}
         />
-        <StatsAndSafety />
+        <StatsAndSafety backendStatus={js.backendStatus} />
       </section>
 
       <Footer />

@@ -74,6 +74,15 @@ export function useJalaSarathi() {
   const [activeTicket, setActiveTicket] = useState<ReliefTicket | null>(null);
   const [ticketError, setTicketError] = useState<string | null>(null);
   const [ticketLoading, setTicketLoading] = useState(false);
+  const [backendStatus, setBackendStatus] = useState<{
+    connected: boolean;
+    sarvamConfigured: boolean;
+    officerPortalConfigured: boolean;
+  }>({
+    connected: false,
+    sarvamConfigured: false,
+    officerPortalConfigured: false,
+  });
 
   const fetchMarineForHarbour = useCallback(
     async (targetHarbour: HarbourId, dep = departureTime, ret = returnTime) => {
@@ -141,16 +150,31 @@ export function useJalaSarathi() {
       hasFisherIdCard: true,
       noConcurrentPension: true,
     });
-    // Initial ticket load
+    // Initial health & ticket load
     void (async () => {
       try {
-        const res = await fetch("/api/tickets?id=JS-AP-2026-8491");
-        if (res.ok) {
-          const data = (await res.json()) as { ticket: ReliefTicket };
+        const [healthRes, ticketRes] = await Promise.all([
+          fetch("/api/health"),
+          fetch("/api/tickets?id=JS-AP-2026-8491"),
+        ]);
+        if (healthRes.ok) {
+          const health = (await healthRes.json()) as {
+            ok?: boolean;
+            sarvamConfigured?: boolean;
+            officerPortalConfigured?: boolean;
+          };
+          setBackendStatus({
+            connected: Boolean(health.ok),
+            sarvamConfigured: Boolean(health.sarvamConfigured),
+            officerPortalConfigured: Boolean(health.officerPortalConfigured),
+          });
+        }
+        if (ticketRes.ok) {
+          const data = (await ticketRes.json()) as { ticket: ReliefTicket };
           setActiveTicket(data.ticket);
         }
       } catch {
-        // ignore initial ticket fetch error
+        setBackendStatus((prev) => ({ ...prev, connected: false }));
       }
     })();
   }, [fetchGovernance, fetchMarket, refreshAllHarbours]);
@@ -395,5 +419,6 @@ export function useJalaSarathi() {
     ticketLoading,
     createDraftTicket,
     trackTicket,
+    backendStatus,
   };
 }

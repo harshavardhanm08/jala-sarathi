@@ -1,11 +1,35 @@
 "use client";
 
-export function StatsAndSafety() {
+interface StatsAndSafetyProps {
+  backendStatus: {
+    connected: boolean;
+    sarvamConfigured: boolean;
+    officerPortalConfigured: boolean;
+  };
+}
+
+export function StatsAndSafety({ backendStatus }: StatsAndSafetyProps) {
   return (
     <div className="md:col-span-5 glass-card rounded-2xl p-4 sm:p-5 border border-slate-200/90 shadow-sm flex flex-col justify-between gap-3">
       <div>
-        <div className="text-xs font-bold uppercase tracking-wider text-slate-600 mb-2.5">
-          Architecture &amp; Safety Guarantees
+        <div className="flex items-center justify-between gap-2 mb-2.5">
+          <div className="text-xs font-bold uppercase tracking-wider text-slate-600">
+            Architecture &amp; Safety Guarantees
+          </div>
+          <span
+            className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold border ${
+              backendStatus.connected
+                ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                : "bg-amber-50 text-amber-800 border-amber-200"
+            }`}
+          >
+            <span
+              className={`w-1.5 h-1.5 rounded-full ${
+                backendStatus.connected ? "bg-emerald-500" : "bg-amber-500"
+              }`}
+            />
+            {backendStatus.connected ? "Backend API Connected" : "Checking Backend..."}
+          </span>
         </div>
 
         <div className="grid grid-cols-2 gap-2 text-center">
