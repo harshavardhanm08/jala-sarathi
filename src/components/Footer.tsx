@@ -16,9 +16,9 @@ export function Footer() {
             </span>
           </div>
           <p className="mt-1 text-[11px] text-slate-500 max-w-2xl leading-relaxed">
-            Not an official Government of Andhra Pradesh website. Government does not
-            provide private API keys or datasets for this hackathon; fish prices use
-            simulated demo data, and official IMD/INCOIS/Port warnings always override.
+            Not an official Government of Andhra Pradesh website. Advisory only —
+            fish prices use simulated demo data, and official IMD, INCOIS, and Port
+            warnings always override.
           </p>
         </div>
 
