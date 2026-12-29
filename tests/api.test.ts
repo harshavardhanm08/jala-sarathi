@@ -8,6 +8,7 @@ import { GET as ticketsGet, POST as ticketsPost } from "@/app/api/tickets/route"
 import { POST as officerPost, PATCH as officerPatch } from "@/app/api/officer/route";
 import { POST as ttsPost } from "@/app/api/voice/tts/route";
 import { POST as sttPost } from "@/app/api/voice/stt/route";
+import { GET as sosGet } from "@/app/api/sos/route";
 
 function jsonReq(url: string, method: string, body?: unknown, headers?: Record<string, string>) {
   return new Request(url, {
@@ -23,9 +24,13 @@ function jsonReq(url: string, method: string, body?: unknown, headers?: Record<s
 
 describe("Jala Sarathi API routes", () => {
   const originalOfficerPwd = process.env.OFFICER_PASSWORD;
+  const originalDemoUser = process.env.OFFICER_DEMO_USER;
+  const originalDemoPwd = process.env.OFFICER_DEMO_PASSWORD;
 
   beforeEach(() => {
     delete process.env.OFFICER_PASSWORD;
+    delete process.env.OFFICER_DEMO_USER;
+    delete process.env.OFFICER_DEMO_PASSWORD;
   });
 
   afterEach(() => {
@@ -34,14 +39,33 @@ describe("Jala Sarathi API routes", () => {
     } else {
       delete process.env.OFFICER_PASSWORD;
     }
+    if (originalDemoUser !== undefined) {
+      process.env.OFFICER_DEMO_USER = originalDemoUser;
+    } else {
+      delete process.env.OFFICER_DEMO_USER;
+    }
+    if (originalDemoPwd !== undefined) {
+      process.env.OFFICER_DEMO_PASSWORD = originalDemoPwd;
+    } else {
+      delete process.env.OFFICER_DEMO_PASSWORD;
+    }
   });
 
-  it("returns health status", async () => {
+  it("returns health status with demoMode and voiceMode", async () => {
     const res = await healthGet(new Request("http://localhost:3000/api/health"));
     expect(res.status).toBe(200);
-    const data = (await res.json()) as { ok: boolean; team: string };
+    const data = (await res.json()) as {
+      ok: boolean;
+      team: string;
+      demoMode: boolean;
+      voiceMode: string;
+    };
     expect(data.ok).toBe(true);
     expect(data.team).toContain("AG-116");
+    expect(typeof data.demoMode).toBe("boolean");
+    expect(["sarvam", "gemini-fallback", "browser-fallback"]).toContain(
+      data.voiceMode,
+    );
   });
 
   it("routes ask across all 3 languages and 3 specialists", async () => {
@@ -270,5 +294,60 @@ describe("Jala Sarathi API routes", () => {
     };
     expect(data.trackedTicket?.id).toBe("JS-AP-2026-8491");
     expect(data.replyText).toContain("JS-AP-2026-8491");
+  });
+
+  it("returns SOS guidance on GET /api/sos and voice SOS command", async () => {
+    const sosRes = await sosGet(new Request("http://localhost:3000/api/sos"));
+    expect(sosRes.status).toBe(200);
+    const sosData = (await sosRes.json()) as {
+      helplines: Array<{ number: string }>;
+      steps: { en: string[] };
+    };
+    expect(sosData.helplines.some((h) => h.number === "112")).toBe(true);
+    expect(sosData.helplines.some((h) => h.number === "1554")).toBe(true);
+    expect(sosData.steps.en.length).toBeGreaterThanOrEqual(5);
+
+    const askSosRes = await askPost(
+      jsonReq("http://localhost:3000/api/ask", "POST", {
+        query: "samudram lo irukkupoyanu SOS",
+        language: "teng",
+        harbourId: "visakhapatnam",
+      }),
+    );
+    expect(askSosRes.status).toBe(200);
+    const askSosData = (await askSosRes.json()) as {
+      specialist: string;
+      sosData?: { dataLabel: string };
+    };
+    expect(askSosData.specialist).toBe("sos");
+    expect(askSosData.sosData?.dataLabel).toBe("STATIC OFFLINE GUIDANCE");
+  });
+
+  it("recalls previous question and answer from conversation history", async () => {
+    const res = await askPost(
+      jsonReq("http://localhost:3000/api/ask", "POST", {
+        query: "Mundhu adiganu kadha daniki samadhanam cheppu",
+        language: "teng",
+        harbourId: "machilipatnam",
+        history: [
+          {
+            role: "user",
+            text: "Repu samudram ki vellacha?",
+            harbourId: "machilipatnam",
+          },
+          {
+            role: "agent",
+            text: "Machilipatnam lo YELLOW caution undi.",
+            specialist: "marine",
+            harbourId: "machilipatnam",
+          },
+        ],
+      }),
+    );
+    expect(res.status).toBe(200);
+    const data = (await res.json()) as { replyText: string; dataLabel: string };
+    expect(data.dataLabel).toBe("CONVERSATION MEMORY");
+    expect(data.replyText).toContain("Repu samudram ki vellacha?");
+    expect(data.replyText).toContain("YELLOW caution");
   });
 });

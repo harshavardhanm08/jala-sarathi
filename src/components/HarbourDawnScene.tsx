@@ -1,6 +1,6 @@
 "use client";
 
-import { CloudRain, Compass, Volume2, VolumeX, Waves, Wind } from "lucide-react";
+import { AlertTriangle, CloudRain, Compass, ShieldCheck, Volume2, VolumeX, Waves, Wind } from "lucide-react";
 import { DEMO_MARINE_FALLBACK, HARBOURS } from "@/lib/harbours";
 import { UI_STRINGS } from "@/lib/i18n";
 import type {
@@ -24,7 +24,7 @@ function getAdvisoryStyle(advisory: AdvisoryLevel): {
 } {
   if (advisory === "RED") {
     return {
-      badgeClass: "bg-rose-50 text-rose-700 border-rose-300",
+      badgeClass: "bg-rose-600 text-white border-rose-700",
       label: {
         te: "రెడ్ • సముద్రానికి వెళ్లవద్దు",
         teng: "RED • VELLAKANDI",
@@ -34,7 +34,7 @@ function getAdvisoryStyle(advisory: AdvisoryLevel): {
   }
   if (advisory === "YELLOW") {
     return {
-      badgeClass: "bg-amber-50 text-amber-800 border-amber-300",
+      badgeClass: "bg-amber-100 text-amber-900 border-amber-400",
       label: {
         te: "ఎల్లో • జాగ్రత్త అవసరం",
         teng: "YELLOW • JAGRATTHA",
@@ -74,10 +74,13 @@ export function HarbourDawnScene({
   const visKm = forecast?.visibilityKm ?? fallback.visibilityKm;
 
   const advStyle = getAdvisoryStyle(advisory);
+  const dataLabel = forecast?.dataLabel ?? "SIMULATED DEMO DATA";
 
   return (
-    <div className="relative overflow-hidden rounded-2xl border border-slate-200/90 bg-gradient-to-b from-[#FFF7F3] via-[#F4F8F9] to-[#D9EEF5] shadow-lg min-h-[295px] sm:min-h-[320px] flex flex-col justify-between p-4">
-      {/* Subtle Dawn Sunrise Horizon Glow */}
+    <div
+      id="weather-section"
+      className="relative overflow-hidden rounded-2xl border border-slate-200/90 bg-gradient-to-b from-[#FFF7F3] via-[#F4F8F9] to-[#D9EEF5] shadow-lg min-h-[295px] sm:min-h-[320px] flex flex-col justify-between p-4"
+    >
       <div className="absolute -top-14 -right-14 w-56 h-56 rounded-full bg-gradient-to-br from-[#E85D43]/25 via-amber-200/25 to-transparent blur-2xl pointer-events-none" />
       <div className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#007791]/20 via-[#007791]/5 to-transparent pointer-events-none" />
 
@@ -116,15 +119,18 @@ export function HarbourDawnScene({
               {meta.channel}
             </span>
             <span
-              className={`px-2 py-0.5 rounded-full text-[11px] font-bold border shadow-xs ${advStyle.badgeClass}`}
+              className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold border shadow-xs ${advStyle.badgeClass}`}
             >
+              {advisory === "GREEN" ? (
+                <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
+              ) : (
+                <AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" />
+              )}
               {advStyle.label[language]}
             </span>
-            {forecast?.isDemoFallback && (
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-300">
-                SIMULATED DEMO DATA
-              </span>
-            )}
+            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/90 text-[#0A2540] border border-slate-200">
+              {dataLabel}
+            </span>
           </div>
           <h2 className="text-2xl sm:text-3xl font-extrabold text-[#0A2540] mt-2 tracking-tight flex flex-wrap items-baseline gap-2">
             <span>{meta.nameEn}</span>
@@ -150,8 +156,27 @@ export function HarbourDawnScene({
         </button>
       </div>
 
+      {/* Severe Warning Banner for RED / YELLOW */}
+      {advisory !== "GREEN" && (
+        <div
+          role="alert"
+          className={`relative z-20 mt-2 p-2.5 rounded-xl border text-xs font-bold flex items-center gap-2 ${
+            advisory === "RED"
+              ? "bg-rose-600 text-white border-rose-700"
+              : "bg-amber-100 text-amber-950 border-amber-400"
+          }`}
+        >
+          <AlertTriangle className="w-4 h-4 shrink-0" aria-hidden="true" />
+          <span>
+            {advisory === "RED"
+              ? "SEVERE SEA WARNING: Do not venture into sea. Check official IMD/INCOIS bulletins."
+              : "MODERATE SWELL CAUTION: Small traditional crafts avoid open waters. Check IMD/INCOIS."}
+          </span>
+        </div>
+      )}
+
       {/* Telemetry Chips */}
-      <div className="relative z-20 grid grid-cols-2 sm:grid-cols-4 gap-2 pt-10">
+      <div className="relative z-20 grid grid-cols-2 sm:grid-cols-4 gap-2 pt-8">
         <div className="glass-pill rounded-xl p-2.5 text-left border border-slate-200/90 shadow-xs">
           <div className="flex items-center gap-1.5 text-slate-500 text-[11px] font-medium">
             <Wind className="w-3.5 h-3.5 text-[#007791]" aria-hidden="true" />

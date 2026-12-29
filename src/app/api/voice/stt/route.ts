@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { transcribeAudioWithGemini } from "@/lib/gemini";
 import { isValidLanguage } from "@/lib/i18n";
 import { transcribeWithSarvam } from "@/lib/sarvam";
 import { checkRateLimit, rateLimitResponse } from "@/lib/security";
@@ -34,20 +35,29 @@ export async function POST(request: Request): Promise<NextResponse> {
 
   // Raw audio is processed in-memory only and never persisted to disk or database.
   const filename = audio instanceof File ? audio.name : "voice.webm";
-  const result = await transcribeWithSarvam(audio, filename, language);
+  const sarvamResult = await transcribeWithSarvam(audio, filename, language);
 
-  if (!result.ok) {
+  if (sarvamResult.ok && sarvamResult.transcript) {
     return NextResponse.json({
-      fallback: true,
-      provider: "browser-fallback",
-      transcript: null,
-      reason: result.reason,
+      fallback: false,
+      provider: "sarvam",
+      transcript: sarvamResult.transcript,
+    });
+  }
+
+  const geminiResult = await transcribeAudioWithGemini(audio, language);
+  if (geminiResult.ok && geminiResult.transcript) {
+    return NextResponse.json({
+      fallback: false,
+      provider: "gemini",
+      transcript: geminiResult.transcript,
     });
   }
 
   return NextResponse.json({
-    fallback: false,
-    provider: "sarvam",
-    transcript: result.transcript,
+    fallback: true,
+    provider: "browser-fallback",
+    transcript: null,
+    reason: sarvamResult.reason,
   });
 }

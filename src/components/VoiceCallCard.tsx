@@ -263,6 +263,13 @@ export function VoiceCallCard({
           >
             {strings.samples.governance.label}
           </button>
+          <button
+            type="button"
+            onClick={() => onSubmitQuery("SOS stuck at sea")}
+            className="min-h-[34px] text-xs px-2.5 py-1 rounded-full bg-rose-50 hover:bg-rose-600 hover:text-white text-rose-700 border border-rose-200 font-bold transition-colors"
+          >
+            🆘 SOS
+          </button>
           {followUps.map((fu) => (
             <button
               key={fu.id}
@@ -295,6 +302,9 @@ export function VoiceCallCard({
           <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
         </button>
       </form>
+      <p className="text-[10px] text-slate-500 text-center mt-1.5 z-10">
+        Mic consent: voice is processed for your answer and never stored.
+      </p>
     </div>
   );
 }

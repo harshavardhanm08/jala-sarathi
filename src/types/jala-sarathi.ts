@@ -7,7 +7,7 @@ export type HarbourId =
   | "krishnapatnam"
   | "kalingapatnam";
 
-export type SpecialistId = "marine" | "market" | "governance";
+export type SpecialistId = "marine" | "market" | "governance" | "sos";
 
 export type AdvisoryLevel = "GREEN" | "YELLOW" | "RED";
 
@@ -16,6 +16,16 @@ export type TicketStage =
   | "FIELD_VISIT"
   | "FDO_REVIEW"
   | "DBT_CREDIT";
+
+export type NavSectionId =
+  | "voice"
+  | "weather"
+  | "market"
+  | "scheme"
+  | "ticket"
+  | "sos"
+  | "officer"
+  | "history";
 
 export interface HarbourMeta {
   id: HarbourId;
@@ -54,6 +64,7 @@ export interface MarineForecastResponse {
   summary: Record<LanguageCode, string>;
   disclaimer: Record<LanguageCode, string>;
   source: string;
+  dataLabel: "LIVE FORECAST" | "SIMULATED DEMO DATA";
   isLive: boolean;
   isDemoFallback: boolean;
   fetchedAtIso: string;
@@ -92,6 +103,8 @@ export interface MarketResponse {
   selectedFish: FishPriceItem;
   evaluation?: BuyerOfferEvaluation;
   isDemoData: true;
+  dataLabel: "SIMULATED DEMO DATA";
+  source: string;
   disclaimer: Record<LanguageCode, string>;
   updatedAtIso: string;
 }
@@ -113,6 +126,8 @@ export interface GovernanceResponse {
   summary: Record<LanguageCode, string>;
   disclaimer: Record<LanguageCode, string>;
   sourceUrl: string;
+  dataLabel: "OFFICIAL SCHEME GUIDANCE";
+  updatedAtIso: string;
 }
 
 export interface ReliefTicket {
@@ -125,6 +140,28 @@ export interface ReliefTicket {
   createdAtIso: string;
   updatedAtIso: string;
   officerNote?: string;
+}
+
+export interface SosGuidanceResponse {
+  title: Record<LanguageCode, string>;
+  urgentBanner: Record<LanguageCode, string>;
+  steps: Record<LanguageCode, string[]>;
+  phoneSosNote: Record<LanguageCode, string>;
+  disclaimer: Record<LanguageCode, string>;
+  helplines: Array<{ label: string; number: string }>;
+  dataLabel: "STATIC OFFLINE GUIDANCE";
+  updatedAtIso: string;
+}
+
+export interface ConversationTurn {
+  id: string;
+  role: "user" | "agent";
+  text: string;
+  specialist?: SpecialistId;
+  harbourId?: HarbourId;
+  dataLabel?: string;
+  ticketId?: string;
+  timestampIso: string;
 }
 
 export interface PipelineTrace {
@@ -145,6 +182,12 @@ export interface AskRequest {
   fishId?: string;
   buyerOfferInr?: number;
   pendingIntent?: PendingVoiceIntent;
+  history?: Array<{
+    role: "user" | "agent";
+    text: string;
+    specialist?: SpecialistId;
+    harbourId?: HarbourId;
+  }>;
 }
 
 export interface AskResponse {
@@ -154,10 +197,12 @@ export interface AskResponse {
   specialist: SpecialistId;
   replyText: string;
   voiceText: string;
+  dataLabel: string;
   clarificationNeeded?: boolean;
   nextPendingIntent?: PendingVoiceIntent;
   createdTicket?: ReliefTicket;
   trackedTicket?: ReliefTicket;
+  sosData?: SosGuidanceResponse;
   pipeline: PipelineTrace;
   followUps: Array<{
     id: string;
@@ -174,6 +219,7 @@ export interface AskResponse {
 export interface OfficerSessionResponse {
   authenticated: boolean;
   configured: boolean;
+  officerEmail?: string;
   overrides: Partial<Record<HarbourId, AdvisoryLevel>>;
   tickets: ReliefTicket[];
 }

@@ -24,9 +24,11 @@ export function OfficerModal({
   onClose,
   onAdvisoryUpdated,
 }: OfficerModalProps) {
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [session, setSession] = useState<OfficerSessionResponse | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
   const loadSession = async () => {
@@ -54,11 +56,12 @@ export function OfficerModal({
     e.preventDefault();
     setLoading(true);
     setErrorMsg(null);
+    setStatusMsg(null);
     try {
       const res = await fetch("/api/officer", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ password }),
+        body: JSON.stringify({ email, password }),
       });
       const data = (await res.json()) as OfficerSessionResponse & { error?: string };
       if (!res.ok) {
@@ -66,6 +69,7 @@ export function OfficerModal({
       } else {
         setSession(data);
         setPassword("");
+        setStatusMsg("Officer session verified.");
       }
     } catch {
       setErrorMsg("Network error while verifying officer credentials.");
@@ -151,12 +155,29 @@ export function OfficerModal({
 
             {session && !session.configured && (
               <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-300 text-xs text-amber-900">
-                Server lock active: set <code>OFFICER_PASSWORD</code> in server
-                environment variables to enable officer sign-in.
+                Server lock active: set <code>OFFICER_DEMO_USER</code> and{" "}
+                <code>OFFICER_DEMO_PASSWORD</code> in server environment variables to
+                enable officer sign-in.
               </div>
             )}
 
             <div>
+              <label
+                htmlFor="officerEmailInput"
+                className="text-xs font-semibold text-[#0A2540] block mb-1"
+              >
+                Officer Email
+              </label>
+              <input
+                id="officerEmailInput"
+                type="email"
+                autoComplete="username"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="Enter server-configured officer email"
+                className="w-full min-h-[42px] px-3 py-2 rounded-xl bg-[#F4F8F9] border border-slate-300 text-[#0A2540] text-xs focus:outline-none focus:border-[#007791] focus:bg-white mb-2.5"
+              />
+
               <label
                 htmlFor="officerPasswordInput"
                 className="text-xs font-semibold text-[#0A2540] block mb-1"
@@ -174,6 +195,11 @@ export function OfficerModal({
               />
               {errorMsg && (
                 <div className="text-xs text-rose-600 font-medium mt-1.5">{errorMsg}</div>
+              )}
+              {statusMsg && (
+                <div className="text-xs text-emerald-700 font-medium mt-1.5">
+                  {statusMsg}
+                </div>
               )}
             </div>
 
@@ -256,32 +282,38 @@ export function OfficerModal({
                 Draft Relief Tickets ({session.tickets.length}):
               </div>
               <div className="max-h-52 overflow-y-auto space-y-2 pr-1">
-                {session.tickets.map((t) => (
-                  <div
-                    key={t.id}
-                    className="p-2.5 rounded-xl bg-[#F4F8F9] border border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs"
-                  >
-                    <div>
-                      <div className="font-mono font-bold text-[#007791]">{t.id}</div>
-                      <div className="text-[11px] text-slate-500">
-                        {HARBOURS[t.harbourId].shortName} • {t.stage}
-                      </div>
-                    </div>
-                    <select
-                      aria-label={`Stage for ${t.id}`}
-                      value={t.stage}
-                      onChange={(e) =>
-                        void handleAdvanceTicket(t, e.target.value as TicketStage)
-                      }
-                      className="px-2 py-1 rounded-lg bg-white border border-slate-300 text-xs text-[#0A2540]"
-                    >
-                      <option value="DRAFTED">DRAFTED</option>
-                      <option value="FIELD_VISIT">FIELD_VISIT</option>
-                      <option value="FDO_REVIEW">FDO_REVIEW</option>
-                      <option value="DBT_CREDIT">DBT_CREDIT</option>
-                    </select>
+                {session.tickets.length === 0 ? (
+                  <div className="p-3 rounded-xl bg-[#F4F8F9] border border-slate-200 text-xs text-slate-600 text-center">
+                    No draft relief tickets in queue yet.
                   </div>
-                ))}
+                ) : (
+                  session.tickets.map((t) => (
+                    <div
+                      key={t.id}
+                      className="p-2.5 rounded-xl bg-[#F4F8F9] border border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs"
+                    >
+                      <div>
+                        <div className="font-mono font-bold text-[#007791]">{t.id}</div>
+                        <div className="text-[11px] text-slate-500">
+                          {HARBOURS[t.harbourId].shortName} • {t.stage}
+                        </div>
+                      </div>
+                      <select
+                        aria-label={`Stage for ${t.id}`}
+                        value={t.stage}
+                        onChange={(e) =>
+                          void handleAdvanceTicket(t, e.target.value as TicketStage)
+                        }
+                        className="px-2 py-1 rounded-lg bg-white border border-slate-300 text-xs text-[#0A2540]"
+                      >
+                        <option value="DRAFTED">DRAFTED</option>
+                        <option value="FIELD_VISIT">FIELD_VISIT</option>
+                        <option value="FDO_REVIEW">FDO_REVIEW</option>
+                        <option value="DBT_CREDIT">DBT_CREDIT</option>
+                      </select>
+                    </div>
+                  ))
+                )}
               </div>
             </div>
 

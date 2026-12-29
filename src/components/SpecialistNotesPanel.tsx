@@ -3,6 +3,7 @@
 import { GovernanceNote } from "@/components/GovernanceNote";
 import { MarineNote } from "@/components/MarineNote";
 import { MarketNote } from "@/components/MarketNote";
+import { SosSection } from "@/components/SosSection";
 import { UI_STRINGS } from "@/lib/i18n";
 import type {
   GovernanceChecklistInput,
@@ -39,6 +40,7 @@ const TABS: Array<{ id: SpecialistId; label: string }> = [
   { id: "marine", label: "Marine" },
   { id: "market", label: "Market" },
   { id: "governance", label: "Governance" },
+  { id: "sos", label: "SOS" },
 ];
 
 export function SpecialistNotesPanel(props: SpecialistNotesPanelProps) {
@@ -108,6 +110,10 @@ export function SpecialistNotesPanel(props: SpecialistNotesPanelProps) {
           onChangeChecklist={props.onChangeChecklist}
           onCreateTicket={props.onCreateTicket}
         />
+      )}
+
+      {props.activeSpecialist === "sos" && (
+        <SosSection language={props.language} />
       )}
     </div>
   );

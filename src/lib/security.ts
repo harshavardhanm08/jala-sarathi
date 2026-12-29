@@ -88,22 +88,49 @@ function getSessionSecret(): string {
 
 export const OFFICER_COOKIE_NAME = "js_officer_session";
 
+export function getConfiguredOfficerEmail(): string | undefined {
+  const email = process.env.OFFICER_DEMO_USER?.trim();
+  return email && email.length > 0 ? email.toLowerCase() : undefined;
+}
+
+export function getConfiguredOfficerPassword(): string | undefined {
+  const pwd =
+    process.env.OFFICER_DEMO_PASSWORD?.trim() ||
+    process.env.OFFICER_PASSWORD?.trim();
+  return pwd && pwd.length > 0 ? pwd : undefined;
+}
+
 export function isOfficerPasswordConfigured(): boolean {
-  const pwd = process.env.OFFICER_PASSWORD?.trim();
-  return Boolean(pwd && pwd.length > 0);
+  return Boolean(getConfiguredOfficerPassword());
+}
+
+function timingSafeEqualStr(aStr: string, bStr: string): boolean {
+  const a = Buffer.from(aStr);
+  const b = Buffer.from(bStr);
+  if (a.length !== b.length) return false;
+  return crypto.timingSafeEqual(a, b);
+}
+
+export function verifyOfficerCredentials(
+  email: string,
+  password: string,
+): boolean {
+  const expectedPwd = getConfiguredOfficerPassword();
+  if (!expectedPwd) return false;
+
+  const expectedEmail = getConfiguredOfficerEmail();
+  if (expectedEmail) {
+    const cleanEmail = email.trim().toLowerCase();
+    if (!cleanEmail || !timingSafeEqualStr(cleanEmail, expectedEmail)) {
+      return false;
+    }
+  }
+
+  return timingSafeEqualStr(password, expectedPwd);
 }
 
 export function verifyOfficerPassword(candidate: string): boolean {
-  const expected = process.env.OFFICER_PASSWORD?.trim();
-  if (!expected || expected.length === 0) {
-    return false;
-  }
-  const a = Buffer.from(candidate);
-  const b = Buffer.from(expected);
-  if (a.length !== b.length) {
-    return false;
-  }
-  return crypto.timingSafeEqual(a, b);
+  return verifyOfficerCredentials(getConfiguredOfficerEmail() ?? "", candidate);
 }
 
 export function createOfficerSessionToken(ttlMs = 4 * 60 * 60 * 1000): string {

@@ -1,4 +1,6 @@
+import { polishAnswerWithGemini } from "@/lib/gemini";
 import { DEMO_MARINE_FALLBACK, HARBOURS } from "@/lib/harbours";
+import { getSosGuidance } from "@/lib/sos";
 import { createReliefTicket, getHarbourOverride, getTicketById } from "@/lib/store";
 import type {
   AdvisoryLevel,
@@ -15,6 +17,48 @@ import type {
   ReliefTicket,
   SpecialistId,
 } from "@/types/jala-sarathi";
+
+export function getCurrentIstWindow(): {
+  departureTime: string;
+  returnTime: string;
+} {
+  try {
+    const parts = new Intl.DateTimeFormat("en-GB", {
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false,
+      timeZone: "Asia/Kolkata",
+    }).formatToParts(new Date());
+    const h = Number(parts.find((p) => p.type === "hour")?.value ?? "5");
+    const m = Number(parts.find((p) => p.type === "minute")?.value ?? "0");
+    const depH = Number.isFinite(h) ? h % 24 : 5;
+    const depM = Number.isFinite(m) ? m % 60 : 0;
+    const retH = (depH + 6) % 24;
+    return {
+      departureTime: `${String(depH).padStart(2, "0")}:${String(depM).padStart(2, "0")}`,
+      returnTime: `${String(retH).padStart(2, "0")}:${String(depM).padStart(2, "0")}`,
+    };
+  } catch {
+    return { departureTime: "05:00", returnTime: "11:00" };
+  }
+}
+
+const marineCache = new Map<
+  HarbourId,
+  {
+    expiresAt: number;
+    windSpeedKts: number;
+    windGustKts: number;
+    windDirection: string;
+    waveHeightM: number;
+    wavePeriodSec: number;
+    rainProbabilityPct: number;
+    visibilityKm: number;
+    isLive: boolean;
+    isDemoFallback: boolean;
+    source: string;
+  }
+>();
 
 function degreesToCompass(deg: number): string {
   const dirs = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"];
@@ -129,12 +173,15 @@ function buildMarineSummary(
 
 export async function getMarineForecast(
   harbourId: HarbourId,
-  departureTime = "04:30",
-  returnTime = "11:30",
+  departureTime?: string,
+  returnTime?: string,
 ): Promise<MarineForecastResponse> {
+  const istDefault = getCurrentIstWindow();
+  const effectiveDep = departureTime?.trim() || istDefault.departureTime;
+  const effectiveRet = returnTime?.trim() || istDefault.returnTime;
   const h = HARBOURS[harbourId];
   const fallback = DEMO_MARINE_FALLBACK[harbourId];
-  const timeCheck = validateTripWindow(departureTime, returnTime);
+  const timeCheck = validateTripWindow(effectiveDep, effectiveRet);
   const override = getHarbourOverride(harbourId);
 
   let windSpeedKts = fallback.windSpeedKts;
@@ -148,70 +195,100 @@ export async function getMarineForecast(
   let isDemoFallback = true;
   let source = "SIMULATED DEMO DATA (Offline Fallback)";
 
-  try {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 4000);
+  const cached = marineCache.get(harbourId);
+  if (cached && cached.expiresAt > Date.now()) {
+    windSpeedKts = cached.windSpeedKts;
+    windGustKts = cached.windGustKts;
+    windDirection = cached.windDirection;
+    waveHeightM = cached.waveHeightM;
+    wavePeriodSec = cached.wavePeriodSec;
+    rainProbabilityPct = cached.rainProbabilityPct;
+    visibilityKm = cached.visibilityKm;
+    isLive = cached.isLive;
+    isDemoFallback = cached.isDemoFallback;
+    source = cached.source;
+  } else {
+    try {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 4000);
 
-    const weatherUrl = `https://api.open-meteo.com/v1/forecast?latitude=${h.lat}&longitude=${h.lon}&current=wind_speed_10m,wind_gusts_10m,wind_direction_10m,precipitation_probability,visibility&wind_speed_unit=kn&timezone=Asia%2FKolkata`;
-    const marineUrl = `https://marine-api.open-meteo.com/v1/marine?latitude=${h.lat}&longitude=${h.lon}&current=wave_height,wave_period&timezone=Asia%2FKolkata`;
+      const weatherUrl = `https://api.open-meteo.com/v1/forecast?latitude=${h.lat}&longitude=${h.lon}&current=wind_speed_10m,wind_gusts_10m,wind_direction_10m,precipitation_probability,visibility&wind_speed_unit=kn&timezone=Asia%2FKolkata`;
+      const marineUrl = `https://marine-api.open-meteo.com/v1/marine?latitude=${h.lat}&longitude=${h.lon}&current=wave_height,wave_period&timezone=Asia%2FKolkata`;
 
-    const [weatherRes, marineRes] = await Promise.all([
-      fetch(weatherUrl, { signal: controller.signal, cache: "no-store" }),
-      fetch(marineUrl, { signal: controller.signal, cache: "no-store" }),
-    ]);
+      const [weatherRes, marineRes] = await Promise.all([
+        fetch(weatherUrl, { signal: controller.signal, cache: "no-store" }),
+        fetch(marineUrl, { signal: controller.signal, cache: "no-store" }),
+      ]);
 
-    clearTimeout(timer);
+      clearTimeout(timer);
 
-    if (weatherRes.ok) {
-      const wJson = (await weatherRes.json()) as {
-        current?: {
-          wind_speed_10m?: number;
-          wind_gusts_10m?: number;
-          wind_direction_10m?: number;
-          precipitation_probability?: number;
-          visibility?: number;
+      if (weatherRes.ok) {
+        const wJson = (await weatherRes.json()) as {
+          current?: {
+            wind_speed_10m?: number;
+            wind_gusts_10m?: number;
+            wind_direction_10m?: number;
+            precipitation_probability?: number;
+            visibility?: number;
+          };
         };
-      };
-      if (wJson.current) {
-        if (typeof wJson.current.wind_speed_10m === "number") {
-          windSpeedKts = Math.round(wJson.current.wind_speed_10m);
-        }
-        if (typeof wJson.current.wind_gusts_10m === "number") {
-          windGustKts = Math.round(wJson.current.wind_gusts_10m);
-        }
-        if (typeof wJson.current.wind_direction_10m === "number") {
-          windDirection = degreesToCompass(wJson.current.wind_direction_10m);
-        }
-        if (typeof wJson.current.precipitation_probability === "number") {
-          rainProbabilityPct = Math.round(wJson.current.precipitation_probability);
-        }
-        if (typeof wJson.current.visibility === "number") {
-          visibilityKm = Math.max(1, Math.round(wJson.current.visibility / 1000));
-        }
-        isLive = true;
-        isDemoFallback = false;
-        source = "Open-Meteo Live Weather & Marine Forecast";
-      }
-    }
-
-    if (marineRes.ok) {
-      const mJson = (await marineRes.json()) as {
-        current?: {
-          wave_height?: number;
-          wave_period?: number;
-        };
-      };
-      if (mJson.current) {
-        if (typeof mJson.current.wave_height === "number") {
-          waveHeightM = Number(mJson.current.wave_height.toFixed(1));
-        }
-        if (typeof mJson.current.wave_period === "number") {
-          wavePeriodSec = Math.round(mJson.current.wave_period);
+        if (wJson.current) {
+          if (typeof wJson.current.wind_speed_10m === "number") {
+            windSpeedKts = Math.round(wJson.current.wind_speed_10m);
+          }
+          if (typeof wJson.current.wind_gusts_10m === "number") {
+            windGustKts = Math.round(wJson.current.wind_gusts_10m);
+          }
+          if (typeof wJson.current.wind_direction_10m === "number") {
+            windDirection = degreesToCompass(wJson.current.wind_direction_10m);
+          }
+          if (typeof wJson.current.precipitation_probability === "number") {
+            rainProbabilityPct = Math.round(wJson.current.precipitation_probability);
+          }
+          if (typeof wJson.current.visibility === "number") {
+            visibilityKm = Math.max(1, Math.round(wJson.current.visibility / 1000));
+          }
+          isLive = true;
+          isDemoFallback = false;
+          source = "Open-Meteo Live Weather & Marine Forecast";
         }
       }
+
+      if (marineRes.ok) {
+        const mJson = (await marineRes.json()) as {
+          current?: {
+            wave_height?: number;
+            wave_period?: number;
+          };
+        };
+        if (mJson.current) {
+          if (typeof mJson.current.wave_height === "number") {
+            waveHeightM = Number(mJson.current.wave_height.toFixed(1));
+          }
+          if (typeof mJson.current.wave_period === "number") {
+            wavePeriodSec = Math.round(mJson.current.wave_period);
+          }
+        }
+      }
+
+      if (isLive) {
+        marineCache.set(harbourId, {
+          expiresAt: Date.now() + 60_000,
+          windSpeedKts,
+          windGustKts,
+          windDirection,
+          waveHeightM,
+          wavePeriodSec,
+          rainProbabilityPct,
+          visibilityKm,
+          isLive,
+          isDemoFallback,
+          source,
+        });
+      }
+    } catch {
+      // Cleanly fall back to SIMULATED DEMO DATA when network/Open-Meteo is unavailable
     }
-  } catch {
-    // Cleanly fall back to SIMULATED DEMO DATA when network/Open-Meteo is unavailable
   }
 
   const computedAdvisory = classifyAdvisory(windSpeedKts, windGustKts, waveHeightM);
@@ -232,8 +309,8 @@ export async function getMarineForecast(
     visibilityKm,
     tideEstimateM: fallback.tideEstimateM,
     tideTrend: fallback.tideTrend,
-    departureTime,
-    returnTime,
+    departureTime: effectiveDep,
+    returnTime: effectiveRet,
     durationMinutes: timeCheck.durationMinutes,
     timeValidation: {
       valid: timeCheck.valid,
@@ -245,7 +322,7 @@ export async function getMarineForecast(
       advisory,
       windSpeedKts,
       waveHeightM,
-      returnTime,
+      effectiveRet,
       isDemoFallback,
     ),
     disclaimer: {
@@ -254,6 +331,7 @@ export async function getMarineForecast(
       en: "GREEN means no relevant warning was found — never that the sea is safe. Official IMD, INCOIS, and Coast Guard warnings always override.",
     },
     source,
+    dataLabel: isLive ? "LIVE FORECAST" : "SIMULATED DEMO DATA",
     isLive,
     isDemoFallback,
     fetchedAtIso: new Date().toISOString(),
@@ -377,6 +455,8 @@ export function getMarketIntelligence(
     selectedFish,
     evaluation,
     isDemoData: true,
+    dataLabel: "SIMULATED DEMO DATA",
+    source: "Jala Sarathi Demo Harbour Benchmark Table",
     disclaimer: {
       te: "SIMULATED DEMO DATA: చేపల ధరలకు ఉచిత లైవ్ ప్రభుత్వ API లేదు. ఇవి నమూనా రేట్లు మాత్రమే — ధర హామీ లేదు.",
       teng: "SIMULATED DEMO DATA: Live govt fish price API ledu. Ivi sample rates matrame — price guarantee ledu.",
@@ -439,20 +519,66 @@ export function getGovernanceAdvisory(
       en: "Zero Aadhaar, bank, OTP, or raw voice stored. Preliminary check only — Fisheries Department officer decides official eligibility.",
     },
     sourceUrl: "https://fisheries.ap.gov.in",
+    dataLabel: "OFFICIAL SCHEME GUIDANCE",
+    updatedAtIso: new Date().toISOString(),
   };
+}
+
+function isSosIntent(query: string): boolean {
+  const q = query.toLowerCase();
+  const sosPhrases = [
+    "sos",
+    "stuck at sea",
+    "stuck in sea",
+    "irukkupoyanu",
+    "samudram lo",
+    "సహాయం",
+    "చిక్కుకున్నాను",
+    "ప్రమాదం",
+    "emergency",
+    "mayday",
+    "rescue",
+    "capsized",
+    "engine failed",
+    "life jacket",
+  ];
+  return sosPhrases.some((p) => q.includes(p));
+}
+
+function isMemoryRecallIntent(query: string): boolean {
+  const q = query.toLowerCase();
+  const memoryPhrases = [
+    "mundhu",
+    "mundu",
+    "earlier",
+    "previous",
+    "last question",
+    "what did i ask",
+    "daniki samadhanam",
+    "repeat",
+    "ముందు",
+    "ఇంతకుముందు",
+    "మళ్ళీ చెప్పు",
+  ];
+  return memoryPhrases.some((p) => q.includes(p));
 }
 
 function detectSpecialist(query: string): SpecialistId {
   const q = query.toLowerCase();
-  const govKeywords = [
-    "scheme",
-    "relief",
-    "ban",
+  if (isSosIntent(q)) return "sos";
+
+  let govScore = 0;
+  let marketScore = 0;
+  let marineScore = 0;
+
+  const govStrong = [
+    "matsyakarula",
+    "sevalo",
     "20000",
     "20,000",
     "20k",
-    "matsyakarula",
-    "sevalo",
+    "ban relief",
+    "scheme",
     "ticket",
     "eligible",
     "eligibility",
@@ -469,11 +595,11 @@ function detectSpecialist(query: string): SpecialistId {
     "టికెట్",
     "పథకం",
   ];
-  if (govKeywords.some((kw) => q.includes(kw))) {
-    return "governance";
+  for (const kw of govStrong) {
+    if (q.includes(kw)) govScore += 3;
   }
 
-  const marketKeywords = [
+  const marketStrong = [
     "price",
     "rate",
     "vanjaram",
@@ -493,10 +619,42 @@ function detectSpecialist(query: string): SpecialistId {
     "entha",
     "konukkuntunnadu",
   ];
-  if (marketKeywords.some((kw) => q.includes(kw)) || /\bfish\b/.test(q)) {
-    return "market";
+  for (const kw of marketStrong) {
+    if (q.includes(kw)) marketScore += 3;
+  }
+  if (/\bfish\b/.test(q)) marketScore += 2;
+
+  const marineStrong = [
+    "sea",
+    "weather",
+    "wind",
+    "wave",
+    "cyclone",
+    "storm",
+    "rain",
+    "harbour",
+    "tide",
+    "సముద్రా",
+    "సముద్రం",
+    "వాతావరణం",
+    "గాలి",
+    "అలలు",
+    "తుఫాన్",
+    "samudram",
+    "samudraniki",
+    "vellavacha",
+    "vellacha",
+  ];
+  for (const kw of marineStrong) {
+    if (q.includes(kw)) marineScore += 3;
   }
 
+  if (govScore >= marketScore && govScore >= marineScore && govScore > 0) {
+    return "governance";
+  }
+  if (marketScore > govScore && marketScore >= marineScore && marketScore > 0) {
+    return "market";
+  }
   return "marine";
 }
 
@@ -602,6 +760,83 @@ export async function routeAskQuery(req: AskRequest): Promise<AskResponse> {
   const langLabel =
     lang === "te" ? "తెలుగు / Te" : lang === "teng" ? "Tenglish" : "English";
 
+  // 1. SOS Emergency Command (highest priority)
+  if (isSosIntent(req.query)) {
+    const sosData = getSosGuidance();
+    const replyText = `${sosData.urgentBanner[lang]} ${sosData.steps[lang].slice(0, 3).join(" ")} ${sosData.phoneSosNote[lang]}`;
+    return {
+      query: req.query,
+      language: lang,
+      harbourId,
+      specialist: "sos",
+      replyText,
+      voiceText: replyText,
+      dataLabel: sosData.dataLabel,
+      sosData,
+      pipeline: {
+        languageLabel: langLabel,
+        intentLabel: "Emergency SOS",
+        specialistLabel: "SOS Guide",
+        sourceLabel: "112 / 1554 Official",
+      },
+      followUps: [
+        {
+          id: "sea-check",
+          label: lang === "te" ? "సముద్ర వాతావరణం" : "Check Sea Safety",
+          query: lang === "te" ? "ఈరోజు సముద్రానికి వెళ్లవచ్చా?" : "Can I go to sea today?",
+          specialist: "marine",
+        },
+      ],
+      answeredAtIso: new Date().toISOString(),
+    };
+  }
+
+  // 2. Conversation Memory Recall ("Mundhu adiganu kadha...")
+  if (isMemoryRecallIntent(req.query) && req.history && req.history.length > 0) {
+    const users = req.history.filter((m) => m.role === "user");
+    const agents = req.history.filter((m) => m.role === "agent");
+    const prevUser = users[users.length - 1];
+    const prevAgent = agents[agents.length - 1];
+    if (prevUser && prevAgent) {
+      const recallDraft =
+        lang === "te"
+          ? `అవును అన్నా, ముందు మీరు "${prevUser.text}" అని అడిగారు. దాని సమాధానం: ${prevAgent.text}`
+          : lang === "teng"
+            ? `Avunu anna, mundhu meeru "${prevUser.text}" ani adigaru. Daaniki samadhanam: ${prevAgent.text}`
+            : `Yes, earlier you asked: "${prevUser.text}". The answer was: ${prevAgent.text}`;
+      const replyText = await polishAnswerWithGemini({
+        factualDraft: recallDraft,
+        userQuery: req.query,
+        language: lang,
+        previousContext: `${prevUser.text} -> ${prevAgent.text}`,
+      });
+      return {
+        query: req.query,
+        language: lang,
+        harbourId: prevAgent.harbourId ?? harbourId,
+        specialist: prevAgent.specialist ?? "marine",
+        replyText,
+        voiceText: replyText,
+        dataLabel: "CONVERSATION MEMORY",
+        pipeline: {
+          languageLabel: langLabel,
+          intentLabel: "Memory Recall",
+          specialistLabel: "Context Sync",
+          sourceLabel: "Session History",
+        },
+        followUps: [
+          {
+            id: "sea-check",
+            label: lang === "te" ? "సముద్ర వాతావరణం" : "Check Sea Safety",
+            query: lang === "te" ? "ఈరోజు సముద్రానికి వెళ్లవచ్చా?" : "Can I go to sea today?",
+            specialist: "marine",
+          },
+        ],
+        answeredAtIso: new Date().toISOString(),
+      };
+    }
+  }
+
   const ticketIdMatch = /\b(JS-AP-2026-[A-Z0-9]{4,8})\b/i.exec(req.query);
   if (ticketIdMatch) {
     const requestedId = ticketIdMatch[1]!.toUpperCase();
@@ -626,6 +861,7 @@ export async function routeAskQuery(req: AskRequest): Promise<AskResponse> {
       specialist: "governance",
       replyText,
       voiceText: replyText,
+      dataLabel: "Mandal Ticket Queue",
       trackedTicket: foundTicket,
       pipeline: {
         languageLabel: langLabel,
@@ -672,6 +908,7 @@ export async function routeAskQuery(req: AskRequest): Promise<AskResponse> {
         specialist: "governance",
         replyText: clarifyText,
         voiceText: clarifyText,
+        dataLabel: governanceData.dataLabel,
         clarificationNeeded: true,
         nextPendingIntent: "create_ticket",
         pipeline: {
@@ -731,6 +968,7 @@ export async function routeAskQuery(req: AskRequest): Promise<AskResponse> {
       specialist: "governance",
       replyText: confirmText,
       voiceText: confirmText,
+      dataLabel: governanceData.dataLabel,
       createdTicket,
       pipeline: {
         languageLabel: langLabel,
@@ -781,6 +1019,7 @@ export async function routeAskQuery(req: AskRequest): Promise<AskResponse> {
       specialist: "market",
       replyText,
       voiceText: replyText.replace("SIMULATED DEMO DATA:", "Demo rates only."),
+      dataLabel: marketData.dataLabel,
       clarificationNeeded: !marketData.evaluation,
       nextPendingIntent: !marketData.evaluation ? "market_offer" : undefined,
       pipeline: {
@@ -827,6 +1066,7 @@ export async function routeAskQuery(req: AskRequest): Promise<AskResponse> {
       specialist: "governance",
       replyText,
       voiceText: replyText,
+      dataLabel: governanceData.dataLabel,
       clarificationNeeded: true,
       nextPendingIntent: "create_ticket",
       pipeline: {
@@ -859,10 +1099,14 @@ export async function routeAskQuery(req: AskRequest): Promise<AskResponse> {
 
   const marineData = await getMarineForecast(
     harbourId,
-    req.departureTime ?? "04:30",
-    req.returnTime ?? "11:30",
+    req.departureTime,
+    req.returnTime,
   );
-  const replyText = marineData.summary[lang];
+  const replyText = await polishAnswerWithGemini({
+    factualDraft: marineData.summary[lang],
+    userQuery: req.query,
+    language: lang,
+  });
 
   return {
     query: req.query,
@@ -871,6 +1115,7 @@ export async function routeAskQuery(req: AskRequest): Promise<AskResponse> {
     specialist: "marine",
     replyText,
     voiceText: replyText,
+    dataLabel: marineData.dataLabel,
     pipeline: {
       languageLabel: langLabel,
       intentLabel: "Marine Safety",

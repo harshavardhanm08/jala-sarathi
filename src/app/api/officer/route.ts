@@ -4,11 +4,12 @@ import {
   OFFICER_COOKIE_NAME,
   checkRateLimit,
   createOfficerSessionToken,
+  getConfiguredOfficerEmail,
   isOfficerPasswordConfigured,
   parseCookieHeader,
   rateLimitResponse,
   sanitizeText,
-  verifyOfficerPassword,
+  verifyOfficerCredentials,
   verifyOfficerSessionToken,
 } from "@/lib/security";
 import {
@@ -46,6 +47,7 @@ export async function GET(request: Request): Promise<NextResponse> {
   return NextResponse.json({
     authenticated: true,
     configured,
+    officerEmail: getConfiguredOfficerEmail(),
     overrides: getAllHarbourOverrides(),
     tickets: listAllTickets(),
   });
@@ -83,15 +85,16 @@ export async function POST(request: Request): Promise<NextResponse> {
     return NextResponse.json(
       {
         error:
-          "Officer portal is locked: OFFICER_PASSWORD is not configured on the server.",
+          "Officer portal is locked: OFFICER_DEMO_PASSWORD is not configured on the server.",
         configured: false,
       },
       { status: 503 },
     );
   }
 
+  const email = typeof raw.email === "string" ? raw.email : "";
   const password = typeof raw.password === "string" ? raw.password : "";
-  if (!password || !verifyOfficerPassword(password)) {
+  if (!password || !verifyOfficerCredentials(email, password)) {
     return NextResponse.json(
       { error: "Invalid officer credentials.", configured: true },
       { status: 401 },
@@ -102,6 +105,7 @@ export async function POST(request: Request): Promise<NextResponse> {
   const res = NextResponse.json({
     authenticated: true,
     configured: true,
+    officerEmail: getConfiguredOfficerEmail(),
     overrides: getAllHarbourOverrides(),
     tickets: listAllTickets(),
   });

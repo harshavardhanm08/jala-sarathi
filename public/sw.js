@@ -1,4 +1,4 @@
-const CACHE_NAME = "jala-sarathi-shell-v2";
+const CACHE_NAME = "jala-sarathi-shell-v3";
 const STATIC_ASSETS = ["/offline", "/icons/icon.svg"];
 
 self.addEventListener("install", (event) => {
@@ -27,7 +27,6 @@ self.addEventListener("fetch", (event) => {
 
   const url = new URL(request.url);
   if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/_next/")) {
-    // Never cache /api/ or Next.js build chunks in SW
     return;
   }
 

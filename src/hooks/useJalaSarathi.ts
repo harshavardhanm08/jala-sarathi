@@ -5,6 +5,7 @@ import { HARBOUR_ORDER } from "@/lib/harbours";
 import { UI_STRINGS } from "@/lib/i18n";
 import type {
   AskResponse,
+  ConversationTurn,
   GovernanceChecklistInput,
   GovernanceResponse,
   HarbourId,
@@ -24,13 +25,38 @@ export interface TranscriptEntry {
   specialist?: SpecialistId;
 }
 
+const HISTORY_STORAGE_KEY = "jala-sarathi-history-v1";
+
+function getInitialIstWindow(): { dep: string; ret: string } {
+  try {
+    const parts = new Intl.DateTimeFormat("en-GB", {
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false,
+      timeZone: "Asia/Kolkata",
+    }).formatToParts(new Date());
+    const h = Number(parts.find((p) => p.type === "hour")?.value ?? "5");
+    const m = Number(parts.find((p) => p.type === "minute")?.value ?? "0");
+    const depH = Number.isFinite(h) ? h % 24 : 5;
+    const depM = Number.isFinite(m) ? m % 60 : 0;
+    const retH = (depH + 6) % 24;
+    return {
+      dep: `${String(depH).padStart(2, "0")}:${String(depM).padStart(2, "0")}`,
+      ret: `${String(retH).padStart(2, "0")}:${String(depM).padStart(2, "0")}`,
+    };
+  } catch {
+    return { dep: "05:00", ret: "11:00" };
+  }
+}
+
 export function useJalaSarathi() {
   const [language, setLanguage] = useState<LanguageCode>("te");
   const [harbourId, setHarbourId] = useState<HarbourId>("visakhapatnam");
   const [activeSpecialist, setActiveSpecialist] = useState<SpecialistId>("marine");
 
-  const [departureTime, setDepartureTime] = useState("04:30");
-  const [returnTime, setReturnTime] = useState("11:30");
+  const initialTimes = getInitialIstWindow();
+  const [departureTime, setDepartureTime] = useState(initialTimes.dep);
+  const [returnTime, setReturnTime] = useState(initialTimes.ret);
 
   const [marineMap, setMarineMap] = useState<
     Partial<Record<HarbourId, MarineForecastResponse>>
@@ -67,22 +93,82 @@ export function useJalaSarathi() {
       id: "init-agent",
       role: "agent",
       specialist: "marine",
-      text: "విశాఖపట్నం వద్ద గ్రీన్ స్థాయి (హెచ్చరికలు కనుగొనబడలేదు). గాలి 11 నాట్లు, అలలు 1.1 మీ. గ్రీన్ అంటే సంపూర్ణ భద్రత అని కాదు — మధ్యాహ్నం 12:00 లోపు తిరిగి రండి.",
+      text: "విశాఖపట్నం వద్ద గ్రీన్ స్థాయి (హెచ్చరికలు కనుగొనబడలేదు). గ్రీన్ అంటే సంపూర్ణ భద్రత అని కాదు — IMD/INCOIS అధికారిక హెచ్చరికలే తుది.",
     },
   ]);
+  const [history, setHistory] = useState<ConversationTurn[]>([]);
 
   const [activeTicket, setActiveTicket] = useState<ReliefTicket | null>(null);
   const [ticketError, setTicketError] = useState<string | null>(null);
   const [ticketLoading, setTicketLoading] = useState(false);
   const [backendStatus, setBackendStatus] = useState<{
     connected: boolean;
+    demoMode: boolean;
+    voiceMode: string;
     sarvamConfigured: boolean;
+    geminiConfigured: boolean;
     officerPortalConfigured: boolean;
   }>({
     connected: false,
+    demoMode: true,
+    voiceMode: "browser-fallback",
     sarvamConfigured: false,
+    geminiConfigured: false,
     officerPortalConfigured: false,
   });
+
+  // Hydrate persisted localStorage conversation history (non-PII only)
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem(HISTORY_STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved) as ConversationTurn[];
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          const recent = parsed.slice(-24);
+          setHistory(recent);
+          setTranscript(
+            recent.slice(-8).map((t) => ({
+              id: t.id,
+              role: t.role,
+              text: t.text,
+              specialist: t.specialist,
+            })),
+          );
+        }
+      }
+    } catch {
+      // Ignore storage read errors
+    }
+  }, []);
+
+  const appendHistory = useCallback((turns: ConversationTurn[]) => {
+    setHistory((prev) => {
+      const next = [...prev, ...turns].slice(-30);
+      try {
+        window.localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        // Ignore storage write errors
+      }
+      return next;
+    });
+  }, []);
+
+  const clearHistory = useCallback(() => {
+    setHistory([]);
+    try {
+      window.localStorage.removeItem(HISTORY_STORAGE_KEY);
+    } catch {
+      // Ignore storage remove errors
+    }
+    setTranscript([
+      {
+        id: `reset-${Date.now()}`,
+        role: "agent",
+        specialist: "marine",
+        text: UI_STRINGS[language].companionReady,
+      },
+    ]);
+  }, [language]);
 
   const fetchMarineForHarbour = useCallback(
     async (targetHarbour: HarbourId, dep = departureTime, ret = returnTime) => {
@@ -150,7 +236,6 @@ export function useJalaSarathi() {
       hasFisherIdCard: true,
       noConcurrentPension: true,
     });
-    // Initial health & ticket load
     void (async () => {
       try {
         const [healthRes, ticketRes] = await Promise.all([
@@ -160,12 +245,18 @@ export function useJalaSarathi() {
         if (healthRes.ok) {
           const health = (await healthRes.json()) as {
             ok?: boolean;
+            demoMode?: boolean;
+            voiceMode?: string;
             sarvamConfigured?: boolean;
+            geminiConfigured?: boolean;
             officerPortalConfigured?: boolean;
           };
           setBackendStatus({
             connected: Boolean(health.ok),
+            demoMode: health.demoMode !== false,
+            voiceMode: health.voiceMode ?? "browser-fallback",
             sarvamConfigured: Boolean(health.sarvamConfigured),
+            geminiConfigured: Boolean(health.geminiConfigured),
             officerPortalConfigured: Boolean(health.officerPortalConfigured),
           });
         }
@@ -188,10 +279,11 @@ export function useJalaSarathi() {
       setIsLoading(true);
       setErrorMessage(null);
 
+      const userTurnId = `u-${Date.now()}`;
       setTranscript((prev) => [
         ...prev.slice(-8),
         {
-          id: `u-${Date.now()}`,
+          id: userTurnId,
           role: "user",
           text: trimmed,
         },
@@ -209,6 +301,12 @@ export function useJalaSarathi() {
             returnTime,
             fishId: selectedFishId,
             pendingIntent,
+            history: history.slice(-8).map((h) => ({
+              role: h.role,
+              text: h.text,
+              specialist: h.specialist,
+              harbourId: h.harbourId,
+            })),
           }),
         });
 
@@ -244,13 +342,35 @@ export function useJalaSarathi() {
           setGovernanceData(data.governanceData);
         }
 
+        const agentTurnId = `a-${Date.now()}`;
         setTranscript((prev) => [
           ...prev.slice(-8),
           {
-            id: `a-${Date.now()}`,
+            id: agentTurnId,
             role: "agent",
             specialist: data.specialist,
             text: data.replyText,
+          },
+        ]);
+
+        const nowIso = new Date().toISOString();
+        appendHistory([
+          {
+            id: userTurnId,
+            role: "user",
+            text: trimmed,
+            harbourId: data.harbourId,
+            timestampIso: nowIso,
+          },
+          {
+            id: agentTurnId,
+            role: "agent",
+            text: data.replyText,
+            specialist: data.specialist,
+            harbourId: data.harbourId,
+            dataLabel: data.dataLabel,
+            ticketId: data.createdTicket?.id ?? data.trackedTicket?.id,
+            timestampIso: data.answeredAtIso || nowIso,
           },
         ]);
 
@@ -264,7 +384,16 @@ export function useJalaSarathi() {
         setIsLoading(false);
       }
     },
-    [departureTime, harbourId, language, pendingIntent, returnTime, selectedFishId],
+    [
+      appendHistory,
+      departureTime,
+      harbourId,
+      history,
+      language,
+      pendingIntent,
+      returnTime,
+      selectedFishId,
+    ],
   );
 
   const changeLanguage = useCallback(
@@ -280,8 +409,7 @@ export function useJalaSarathi() {
 
       const activeMarine = marineMap[harbourId];
       if (activeSpecialist === "marine" && activeMarine) {
-        const summary = activeMarine.summary[nextLang];
-        setLastVoiceReply(summary);
+        setLastVoiceReply(activeMarine.summary[nextLang]);
       } else if (activeSpecialist === "governance" && governanceData) {
         setLastVoiceReply(governanceData.summary[nextLang]);
       }
@@ -433,6 +561,8 @@ export function useJalaSarathi() {
     pipeline,
     followUps,
     transcript,
+    history,
+    clearHistory,
     askQuestion,
     clearTranscript,
     activeTicket,

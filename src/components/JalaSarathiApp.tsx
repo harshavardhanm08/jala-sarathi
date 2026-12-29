@@ -5,7 +5,10 @@ import { AgentPipelineTrace } from "@/components/AgentPipelineTrace";
 import { Footer } from "@/components/Footer";
 import { HarbourDawnScene } from "@/components/HarbourDawnScene";
 import { HarbourMapStrip } from "@/components/HarbourMapStrip";
+import { HistorySection } from "@/components/HistorySection";
 import { OfficerModal } from "@/components/OfficerModal";
+import { SectionNav } from "@/components/SectionNav";
+import { SosSection } from "@/components/SosSection";
 import { SpecialistNotesPanel } from "@/components/SpecialistNotesPanel";
 import { StatsAndSafety } from "@/components/StatsAndSafety";
 import { TicketTracker } from "@/components/TicketTracker";
@@ -13,11 +16,13 @@ import { TopHeader } from "@/components/TopHeader";
 import { VoiceCallCard } from "@/components/VoiceCallCard";
 import { useJalaSarathi } from "@/hooks/useJalaSarathi";
 import { useVoiceCall } from "@/hooks/useVoiceCall";
+import type { NavSectionId } from "@/types/jala-sarathi";
 
 export function JalaSarathiApp() {
   const js = useJalaSarathi();
   const voice = useVoiceCall(js.language, js.backendStatus.sarvamConfigured);
   const [officerOpen, setOfficerOpen] = useState(false);
+  const [activeSection, setActiveSection] = useState<NavSectionId>("voice");
 
   useEffect(() => {
     if ("serviceWorker" in navigator) {
@@ -60,12 +65,70 @@ export function JalaSarathiApp() {
     }
   };
 
+  const scrollToElement = (elementId: string) => {
+    const el = document.getElementById(elementId);
+    if (el) {
+      el.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  };
+
+  const handleSelectSection = (section: NavSectionId) => {
+    setActiveSection(section);
+    if (section === "officer") {
+      setOfficerOpen(true);
+      return;
+    }
+    if (section === "voice") {
+      scrollToElement("voice-section");
+      return;
+    }
+    if (section === "weather") {
+      js.setActiveSpecialist("marine");
+      scrollToElement("weather-section");
+      return;
+    }
+    if (section === "market") {
+      js.setActiveSpecialist("market");
+      scrollToElement("notes-section");
+      return;
+    }
+    if (section === "scheme") {
+      js.setActiveSpecialist("governance");
+      scrollToElement("notes-section");
+      return;
+    }
+    if (section === "ticket") {
+      scrollToElement("ticket-tracker");
+      return;
+    }
+    if (section === "sos") {
+      js.setActiveSpecialist("sos");
+      scrollToElement("sos-section");
+      return;
+    }
+    if (section === "history") {
+      scrollToElement("history-section");
+    }
+  };
+
+  const handleTriggerSos = () => {
+    setActiveSection("sos");
+    void handleSubmitQuery("SOS stuck at sea");
+    scrollToElement("sos-section");
+  };
+
   return (
     <div className="min-h-screen flex flex-col bg-gradient-to-b from-[#F4F8F9] via-[#EEF5F7] to-[#E6F0F4] text-[#1E293B] overflow-x-hidden">
       <TopHeader
         language={js.language}
         onChangeLanguage={js.changeLanguage}
         onOpenOfficer={() => setOfficerOpen(true)}
+        onTriggerSos={handleTriggerSos}
+      />
+
+      <SectionNav
+        activeSection={activeSection}
+        onSelectSection={handleSelectSection}
       />
 
       <main className="flex-1 max-w-7xl mx-auto w-full p-3 sm:p-5 lg:p-6 grid grid-cols-1 lg:grid-cols-12 gap-5">
@@ -96,6 +159,7 @@ export function JalaSarathiApp() {
         </section>
 
         <section
+          id="voice-section"
           aria-label="Voice harbour companion"
           className="order-1 lg:order-2 lg:col-span-4 flex flex-col gap-4 min-w-0"
         >
@@ -118,6 +182,7 @@ export function JalaSarathiApp() {
         </section>
 
         <section
+          id="notes-section"
           aria-label="Specialist live call notes"
           className="order-3 lg:col-span-3 flex flex-col gap-4 min-w-0"
         >
@@ -172,6 +237,26 @@ export function JalaSarathiApp() {
           onTrackTicket={(id) => void js.trackTicket(id)}
         />
         <StatsAndSafety backendStatus={js.backendStatus} />
+      </section>
+
+      <section
+        aria-label="SOS emergency guidance and conversation history"
+        className="max-w-7xl mx-auto w-full p-3 sm:p-5 lg:p-6 pt-0 grid grid-cols-1 lg:grid-cols-12 gap-5"
+      >
+        <div className="lg:col-span-6">
+          <SosSection
+            language={js.language}
+            sectionId="sos-section"
+            onSpeakSos={() => void handleSubmitQuery("SOS stuck at sea")}
+          />
+        </div>
+        <div className="lg:col-span-6">
+          <HistorySection
+            history={js.history}
+            onClearHistory={js.clearHistory}
+            onReplayText={(text) => void voice.speakText(text)}
+          />
+        </div>
       </section>
 
       <Footer />
