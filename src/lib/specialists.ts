@@ -1,5 +1,5 @@
 import { DEMO_MARINE_FALLBACK, HARBOURS } from "@/lib/harbours";
-import { createReliefTicket, getHarbourOverride } from "@/lib/store";
+import { createReliefTicket, getHarbourOverride, getTicketById } from "@/lib/store";
 import type {
   AdvisoryLevel,
   AskRequest,
@@ -601,6 +601,53 @@ export async function routeAskQuery(req: AskRequest): Promise<AskResponse> {
   const lang = req.language;
   const langLabel =
     lang === "te" ? "తెలుగు / Te" : lang === "teng" ? "Tenglish" : "English";
+
+  const ticketIdMatch = /\b(JS-AP-2026-[A-Z0-9]{4,8})\b/i.exec(req.query);
+  if (ticketIdMatch) {
+    const requestedId = ticketIdMatch[1]!.toUpperCase();
+    const foundTicket = getTicketById(requestedId);
+    const governanceData = getGovernanceAdvisory();
+    const replyText = foundTicket
+      ? lang === "te"
+        ? `టికెట్ ${foundTicket.id} ప్రస్తుత స్థితి: ${foundTicket.stage.replace("_", " ")} (${HARBOURS[foundTicket.harbourId].nameTe}).`
+        : lang === "teng"
+          ? `Ticket ${foundTicket.id} current status: ${foundTicket.stage.replace("_", " ")} (${HARBOURS[foundTicket.harbourId].nameEn}).`
+          : `Ticket ${foundTicket.id} is currently at stage: ${foundTicket.stage.replace("_", " ")} (${HARBOURS[foundTicket.harbourId].nameEn}).`
+      : lang === "te"
+        ? `టికెట్ ${requestedId} కనుగొనబడలేదు. దయచేసి సరైన టికెట్ ID చెప్పండి.`
+        : lang === "teng"
+          ? `Ticket ${requestedId} kanipinchaledu. Dayachesi correct Ticket ID cheppandi.`
+          : `Ticket ${requestedId} was not found. Please check your Ticket ID.`;
+
+    return {
+      query: req.query,
+      language: lang,
+      harbourId,
+      specialist: "governance",
+      replyText,
+      voiceText: replyText,
+      trackedTicket: foundTicket,
+      pipeline: {
+        languageLabel: langLabel,
+        intentLabel: "Track Ticket",
+        specialistLabel: "Governance Desk",
+        sourceLabel: "Mandal Queue",
+      },
+      followUps: [
+        {
+          id: "raise-ticket-voice",
+          label: lang === "te" ? "కొత్త టికెట్ వేయండి" : "Raise New Ticket",
+          query:
+            lang === "te"
+              ? "వాయిస్‌తో డ్రాఫ్ట్ టికెట్ వేయండి"
+              : "Raise draft relief ticket by voice",
+          specialist: "governance",
+        },
+      ],
+      governanceData,
+      answeredAtIso: new Date().toISOString(),
+    };
+  }
 
   const craftFromQuery = detectCraftTypeFromQuery(req.query);
   const wantsTicket =

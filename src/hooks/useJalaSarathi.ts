@@ -227,6 +227,8 @@ export function useJalaSarathi() {
 
         if (data.createdTicket) {
           setActiveTicket(data.createdTicket);
+        } else if (data.trackedTicket) {
+          setActiveTicket(data.trackedTicket);
         }
 
         if (data.marineData) {
@@ -283,6 +285,25 @@ export function useJalaSarathi() {
       } else if (activeSpecialist === "governance" && governanceData) {
         setLastVoiceReply(governanceData.summary[nextLang]);
       }
+
+      setTranscript((prev) => {
+        if (prev.length === 2 && prev[0]?.id === "init-user" && prev[1]?.id === "init-agent") {
+          return [
+            {
+              id: "init-user",
+              role: "user",
+              text: UI_STRINGS[nextLang].samples.marine.query,
+            },
+            {
+              id: "init-agent",
+              role: "agent",
+              specialist: "marine",
+              text: activeMarine?.summary[nextLang] ?? prev[1].text,
+            },
+          ];
+        }
+        return prev;
+      });
     },
     [activeSpecialist, governanceData, harbourId, marineMap],
   );

@@ -157,6 +157,7 @@ export interface AskResponse {
   clarificationNeeded?: boolean;
   nextPendingIntent?: PendingVoiceIntent;
   createdTicket?: ReliefTicket;
+  trackedTicket?: ReliefTicket;
   pipeline: PipelineTrace;
   followUps: Array<{
     id: string;

@@ -1,3 +1,4 @@
+import path from "node:path";
 import type { NextConfig } from "next";
 
 const cspHeader = [
@@ -15,6 +16,7 @@ const cspHeader = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  outputFileTracingRoot: path.join(__dirname),
   images: {
     unoptimized: true,
   },

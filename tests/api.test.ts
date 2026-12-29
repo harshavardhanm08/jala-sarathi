@@ -254,4 +254,21 @@ describe("Jala Sarathi API routes", () => {
     expect(confirmData.createdTicket?.craftType).toBe("motorized");
     expect(confirmData.replyText).toContain(confirmData.createdTicket?.id ?? "");
   });
+
+  it("tracks an existing ticket via voice/ask query", async () => {
+    const res = await askPost(
+      jsonReq("http://localhost:3000/api/ask", "POST", {
+        query: "Track ticket JS-AP-2026-8491",
+        language: "en",
+        harbourId: "visakhapatnam",
+      }),
+    );
+    expect(res.status).toBe(200);
+    const data = (await res.json()) as {
+      trackedTicket?: { id: string; stage: string };
+      replyText: string;
+    };
+    expect(data.trackedTicket?.id).toBe("JS-AP-2026-8491");
+    expect(data.replyText).toContain("JS-AP-2026-8491");
+  });
 });

@@ -33,7 +33,7 @@ interface WindowWithSpeech extends Window {
   webkitSpeechRecognition?: SpeechRecognitionCtor;
 }
 
-export function useVoiceCall(language: LanguageCode) {
+export function useVoiceCall(language: LanguageCode, sarvamConfigured = false) {
   const [isListening, setIsListening] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [vhfChimeEnabled, setVhfChimeEnabled] = useState(true);
@@ -202,6 +202,7 @@ export function useVoiceCall(language: LanguageCode) {
       playVhfChime();
 
       if (
+        !sarvamConfigured ||
         typeof navigator === "undefined" ||
         !navigator.mediaDevices?.getUserMedia ||
         typeof MediaRecorder === "undefined"
@@ -278,6 +279,7 @@ export function useVoiceCall(language: LanguageCode) {
       isListening,
       language,
       playVhfChime,
+      sarvamConfigured,
       startBrowserSpeechFallback,
       stopListening,
       stopSpeaking,

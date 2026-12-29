@@ -16,7 +16,7 @@ import { useVoiceCall } from "@/hooks/useVoiceCall";
 
 export function JalaSarathiApp() {
   const js = useJalaSarathi();
-  const voice = useVoiceCall(js.language);
+  const voice = useVoiceCall(js.language, js.backendStatus.sarvamConfigured);
   const [officerOpen, setOfficerOpen] = useState(false);
 
   useEffect(() => {
