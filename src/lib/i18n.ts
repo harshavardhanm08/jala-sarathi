@@ -91,7 +91,7 @@ export const UI_STRINGS: Record<LanguageCode, LocalizedStrings> = {
       },
       market: {
         label: "🐟 చేపల ధరలు",
-        query: "ఈరోజు వంజరం చేప ధర ఎంత? వ్యాపారి 620 అడుగుతున్నాడు",
+        query: "ఈరోజు వంజరం చేప ధర ఎంత?",
       },
       governance: {
         label: "🏛️ మత్స్యకారుల సేవలో",
@@ -160,7 +160,7 @@ export const UI_STRINGS: Record<LanguageCode, LocalizedStrings> = {
       },
       market: {
         label: "🐟 Fish Price",
-        query: "Eeroju Vanjaram rate entha? Buyer 620 offer ichadu",
+        query: "Eeroju Vanjaram rate entha?",
       },
       governance: {
         label: "🏛️ Ban Relief ₹20k",
@@ -229,7 +229,7 @@ export const UI_STRINGS: Record<LanguageCode, LocalizedStrings> = {
       },
       market: {
         label: "🐟 Fish Prices",
-        query: "What is today's Vanjaram price? Buyer is offering 620",
+        query: "What is today's Vanjaram price?",
       },
       governance: {
         label: "🏛️ Ban Relief ₹20k",
