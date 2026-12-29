@@ -1,4 +1,4 @@
-const CACHE_NAME = "jala-sarathi-shell-v3";
+const CACHE_NAME = "jala-sarathi-shell-v4";
 const STATIC_ASSETS = ["/offline", "/icons/icon.svg"];
 
 self.addEventListener("install", (event) => {
