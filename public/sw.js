@@ -1,13 +1,12 @@
-const CACHE='jala-sarathi-v1';
-const CORE=['/','/icon.svg','/hero-harbour.webp','/manifest.webmanifest'];
+const CACHE='jala-sarathi-v2';const CORE=['/','/icon.svg','/manifest.webmanifest','/hero-harbour.webp'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting())));
-self.addEventListener('activate',e=>e.waitUntil(clients.claim()));
+self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>clients.claim())));
 self.addEventListener('fetch',e=>{
- if(e.request.method!=='GET'||!e.request.url.startsWith(self.location.origin))return;
- e.respondWith(
-  fetch(e.request).then(r=>{
-   if(r.ok){const copy=r.clone();caches.open(CACHE).then(c=>c.put(e.request,copy));}
-   return r;
-  }).catch(()=>caches.match(e.request).then(r=>r||(e.request.mode==='navigate'?caches.match('/'):Response.error())))
- );
+ if(e.request.method!=='GET')return;
+ const url=new URL(e.request.url);
+ if(url.pathname.startsWith('/api/'))return;
+ e.respondWith(fetch(e.request).then(r=>{
+  if(r.ok&&url.origin===self.location.origin){const copy=r.clone();caches.open(CACHE).then(c=>c.put(e.request,copy));}
+  return r;
+ }).catch(()=>caches.match(e.request).then(r=>r||caches.match('/'))));
 });

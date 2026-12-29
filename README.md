@@ -16,7 +16,7 @@ Built by team **Keyboard Smashers (AG-116)** for AGENTRON Hackathon 2K26, Track 
 
 Answer language matches the question: Telugu script questions get Telugu text and voiceover, Tenglish gets Tenglish, English gets English.
 
-Every answer carries a data label — LIVE VERIFIED, OFFICIAL DOCUMENT, SIMULATED DEMO DATA or USER SUBMITTED — with source and timestamp.
+Every answer carries a data label — LIVE FORECAST, OFFICIAL DOCUMENT, SIMULATED DEMO DATA or USER SUBMITTED — with source and timestamp.
 
 ## Design and quality
 
@@ -61,7 +61,7 @@ Copy `.env.example` to `.env.local` locally, or set these in Vercel Project Sett
 | `SARVAM_API_KEY_2` | Rotation key if first key quota finishes |
 | `SARVAM_API_KEY_3` | Third rotation key |
 | `OFFICER_DEMO_USER` | Officer dashboard demo username |
-| `OFFICER_DEMO_PASSWORD` | Officer dashboard demo password |
+| `OFFICER_DEMO_PASSWORD` | Officer dashboard demo password (required; dashboard fails closed without it) |
 | `NEXT_PUBLIC_SITE_URL` | Public site URL for canonical/SEO |
 | `NEXT_PUBLIC_UMAMI_WEBSITE_ID` | Optional Umami analytics ID, post-launch only |
 | `NEXT_PUBLIC_UMAMI_SCRIPT_URL` | Optional Umami script URL, post-launch only |

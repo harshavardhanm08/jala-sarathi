@@ -19,3 +19,8 @@ const EVALS=[
 test('routing evals: language and intent match in Telugu, Tenglish, English',()=>{
  for(const [q,lang,intent] of EVALS){assert.equal(detectLanguage(q),lang,q);assert.equal(routeIntent(q),intent,q);}
 });
+test('mixed intent and language false positives',()=>{
+ assert.equal(routeIntent('Vanjaram rate entha, scheme eligible na?'),'market');
+ assert.equal(routeIntent('Fish scheme dabbulu vastaya?'),'governance');
+ assert.equal(detectLanguage('Can I go to sea today?'),'English');
+});
