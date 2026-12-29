@@ -134,6 +134,8 @@ export interface PipelineTrace {
   sourceLabel: string;
 }
 
+export type PendingVoiceIntent = "create_ticket" | "marine_time" | "market_offer";
+
 export interface AskRequest {
   query: string;
   language: LanguageCode;
@@ -142,6 +144,7 @@ export interface AskRequest {
   returnTime?: string;
   fishId?: string;
   buyerOfferInr?: number;
+  pendingIntent?: PendingVoiceIntent;
 }
 
 export interface AskResponse {
@@ -151,6 +154,9 @@ export interface AskResponse {
   specialist: SpecialistId;
   replyText: string;
   voiceText: string;
+  clarificationNeeded?: boolean;
+  nextPendingIntent?: PendingVoiceIntent;
+  createdTicket?: ReliefTicket;
   pipeline: PipelineTrace;
   followUps: Array<{
     id: string;

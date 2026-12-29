@@ -217,4 +217,41 @@ describe("Jala Sarathi API routes", () => {
     const sttData = (await sttRes.json()) as { fallback: boolean };
     expect(sttData.fallback).toBe(true);
   });
+
+  it("supports voice clarification and voice-driven draft ticket creation", async () => {
+    const clarifyRes = await askPost(
+      jsonReq("http://localhost:3000/api/ask", "POST", {
+        query: "Raise draft relief ticket by voice",
+        language: "en",
+        harbourId: "machilipatnam",
+      }),
+    );
+    expect(clarifyRes.status).toBe(200);
+    const clarifyData = (await clarifyRes.json()) as {
+      clarificationNeeded?: boolean;
+      nextPendingIntent?: string;
+      createdTicket?: { id: string };
+    };
+    expect(clarifyData.clarificationNeeded).toBe(true);
+    expect(clarifyData.nextPendingIntent).toBe("create_ticket");
+    expect(clarifyData.createdTicket).toBeUndefined();
+
+    const confirmRes = await askPost(
+      jsonReq("http://localhost:3000/api/ask", "POST", {
+        query: "Motorized boat, I have Boat RC and Fisher ID card",
+        language: "en",
+        harbourId: "machilipatnam",
+        pendingIntent: "create_ticket",
+      }),
+    );
+    expect(confirmRes.status).toBe(200);
+    const confirmData = (await confirmRes.json()) as {
+      createdTicket?: { id: string; harbourId: string; craftType: string };
+      replyText: string;
+    };
+    expect(confirmData.createdTicket?.id).toMatch(/^JS-AP-2026-[A-F0-9]{6}$/);
+    expect(confirmData.createdTicket?.harbourId).toBe("machilipatnam");
+    expect(confirmData.createdTicket?.craftType).toBe("motorized");
+    expect(confirmData.replyText).toContain(confirmData.createdTicket?.id ?? "");
+  });
 });

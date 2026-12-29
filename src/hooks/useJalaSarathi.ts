@@ -11,6 +11,7 @@ import type {
   LanguageCode,
   MarineForecastResponse,
   MarketResponse,
+  PendingVoiceIntent,
   PipelineTrace,
   ReliefTicket,
   SpecialistId,
@@ -46,6 +47,9 @@ export function useJalaSarathi() {
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [lastVoiceReply, setLastVoiceReply] = useState<string>("");
+  const [pendingIntent, setPendingIntent] = useState<PendingVoiceIntent | undefined>(
+    undefined,
+  );
   const [pipeline, setPipeline] = useState<PipelineTrace>({
     languageLabel: "తెలుగు / Te",
     intentLabel: "Marine Safety",
@@ -180,6 +184,7 @@ export function useJalaSarathi() {
             departureTime,
             returnTime,
             fishId: selectedFishId,
+            pendingIntent,
           }),
         });
 
@@ -194,6 +199,11 @@ export function useJalaSarathi() {
         setPipeline(data.pipeline);
         setFollowUps(data.followUps);
         setLastVoiceReply(data.voiceText);
+        setPendingIntent(data.nextPendingIntent);
+
+        if (data.createdTicket) {
+          setActiveTicket(data.createdTicket);
+        }
 
         if (data.marineData) {
           setMarineMap((prev) => ({
@@ -228,7 +238,7 @@ export function useJalaSarathi() {
         setIsLoading(false);
       }
     },
-    [departureTime, harbourId, language, returnTime, selectedFishId],
+    [departureTime, harbourId, language, pendingIntent, returnTime, selectedFishId],
   );
 
   const changeLanguage = useCallback(
@@ -254,24 +264,35 @@ export function useJalaSarathi() {
   );
 
   const selectHarbour = useCallback(
-    async (nextHarbour: HarbourId) => {
+    async (nextHarbour: HarbourId): Promise<string | null> => {
       setHarbourId(nextHarbour);
       setActiveSpecialist("marine");
-      const fresh = await fetchMarineForHarbour(nextHarbour);
+      setPipeline((prev) => ({
+        ...prev,
+        intentLabel: "Marine Safety",
+        specialistLabel: "Marine Desk",
+      }));
+      const [fresh] = await Promise.all([
+        fetchMarineForHarbour(nextHarbour),
+        fetchMarket(nextHarbour, selectedFishId),
+      ]);
       if (fresh) {
-        setLastVoiceReply(fresh.summary[language]);
+        const summary = fresh.summary[language];
+        setLastVoiceReply(summary);
         setTranscript((prev) => [
           ...prev.slice(-8),
           {
             id: `a-harbour-${Date.now()}`,
             role: "agent",
             specialist: "marine",
-            text: fresh.summary[language],
+            text: summary,
           },
         ]);
+        return summary;
       }
+      return null;
     },
-    [fetchMarineForHarbour, language],
+    [fetchMarineForHarbour, fetchMarket, language, selectedFishId],
   );
 
   const createDraftTicket = useCallback(

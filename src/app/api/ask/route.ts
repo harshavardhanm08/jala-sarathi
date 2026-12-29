@@ -47,6 +47,12 @@ export async function POST(request: Request): Promise<NextResponse> {
     typeof raw.buyerOfferInr === "number" && Number.isFinite(raw.buyerOfferInr)
       ? raw.buyerOfferInr
       : undefined;
+  const pendingIntent =
+    raw.pendingIntent === "create_ticket" ||
+    raw.pendingIntent === "marine_time" ||
+    raw.pendingIntent === "market_offer"
+      ? raw.pendingIntent
+      : undefined;
 
   const response = await routeAskQuery({
     query,
@@ -56,6 +62,7 @@ export async function POST(request: Request): Promise<NextResponse> {
     returnTime,
     fishId,
     buyerOfferInr,
+    pendingIntent,
   });
 
   return NextResponse.json(response);

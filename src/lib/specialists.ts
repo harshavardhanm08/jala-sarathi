@@ -1,5 +1,5 @@
 import { DEMO_MARINE_FALLBACK, HARBOURS } from "@/lib/harbours";
-import { getHarbourOverride } from "@/lib/store";
+import { createReliefTicket, getHarbourOverride } from "@/lib/store";
 import type {
   AdvisoryLevel,
   AskRequest,
@@ -12,6 +12,7 @@ import type {
   LanguageCode,
   MarineForecastResponse,
   MarketResponse,
+  ReliefTicket,
   SpecialistId,
 } from "@/types/jala-sarathi";
 
@@ -529,73 +530,166 @@ function extractOfferAmount(query: string): number | undefined {
   return undefined;
 }
 
+function detectCraftTypeFromQuery(
+  query: string,
+): "traditional" | "motorized" | "mechanized" | null {
+  const q = query.toLowerCase();
+  if (
+    q.includes("traditional") ||
+    q.includes("catamaran") ||
+    q.includes("సాంప్రదాయ") ||
+    q.includes("కట్టమరన్")
+  ) {
+    return "traditional";
+  }
+  if (
+    q.includes("mechanized") ||
+    q.includes("trawler") ||
+    q.includes("మెకనైజ్డ్")
+  ) {
+    return "mechanized";
+  }
+  if (
+    q.includes("motorized") ||
+    q.includes("motor") ||
+    q.includes("మోటరైజ్డ్") ||
+    q.includes("మోటార్")
+  ) {
+    return "motorized";
+  }
+  return null;
+}
+
+function isTicketRaiseIntent(query: string): boolean {
+  const q = query.toLowerCase();
+  const phrases = [
+    "raise ticket",
+    "create ticket",
+    "draft ticket",
+    "new ticket",
+    "make ticket",
+    "apply relief",
+    "ticket cheyandi",
+    "ticket veyandi",
+    "టికెట్ సృష్టించ",
+    "టికెట్ వేయండి",
+    "డ్రాఫ్ట్ టికెట్",
+    "టికెట్ కావాలి",
+  ];
+  return phrases.some((p) => q.includes(p)) || (q.includes("ticket") && !q.includes("track"));
+}
+
+function isConfirmationReply(query: string): boolean {
+  const q = query.toLowerCase();
+  return [
+    "yes",
+    "ok",
+    "confirm",
+    "proceed",
+    "have rc",
+    "all documents",
+    "అవును",
+    "ఉన్నాయి",
+    "సరే",
+    "avunu",
+    "unnayi",
+  ].some((w) => q.includes(w));
+}
+
 export async function routeAskQuery(req: AskRequest): Promise<AskResponse> {
-  const specialist = detectSpecialist(req.query);
   const harbourId = detectHarbourFromQuery(req.query, req.harbourId);
   const lang = req.language;
   const langLabel =
     lang === "te" ? "తెలుగు / Te" : lang === "teng" ? "Tenglish" : "English";
 
-  if (specialist === "market") {
-    const fishId = detectFishFromQuery(req.query, req.fishId ?? "vanjaram");
-    const offer = req.buyerOfferInr ?? extractOfferAmount(req.query);
-    const marketData = getMarketIntelligence(harbourId, fishId, offer);
-    const replyText = marketData.evaluation
-      ? marketData.evaluation.message[lang]
-      : lang === "te"
-        ? `SIMULATED DEMO DATA: ${marketData.selectedFish.nameTe} నమూనా ధర ₹${marketData.selectedFish.modalPriceInr}/కిలో (శ్రేణి ₹${marketData.selectedFish.minPriceInr}-₹${marketData.selectedFish.maxPriceInr}). ధర హామీ లేదు.`
-        : lang === "teng"
-          ? `SIMULATED DEMO DATA: ${marketData.selectedFish.nameTeng} sample rate ₹${marketData.selectedFish.modalPriceInr}/kg (range ₹${marketData.selectedFish.minPriceInr}-₹${marketData.selectedFish.maxPriceInr}). Guarantee ledu.`
-          : `SIMULATED DEMO DATA: ${marketData.selectedFish.nameEn} demo benchmark is ₹${marketData.selectedFish.modalPriceInr}/kg (range ₹${marketData.selectedFish.minPriceInr}-₹${marketData.selectedFish.maxPriceInr}). No price guarantee.`;
+  const craftFromQuery = detectCraftTypeFromQuery(req.query);
+  const wantsTicket =
+    isTicketRaiseIntent(req.query) ||
+    (req.pendingIntent === "create_ticket" &&
+      (craftFromQuery !== null || isConfirmationReply(req.query)));
 
-    return {
-      query: req.query,
-      language: lang,
-      harbourId,
-      specialist: "market",
-      replyText,
-      voiceText: replyText.replace("SIMULATED DEMO DATA:", "Demo rates only."),
-      pipeline: {
-        languageLabel: langLabel,
-        intentLabel: "Market Price",
-        specialistLabel: "Market Desk",
-        sourceLabel: "Demo Benchmark",
-      },
-      followUps: [
-        {
-          id: "sea-check",
-          label: lang === "te" ? "సముద్ర వాతావరణం" : "Check Sea Safety",
-          query: lang === "te" ? "ఈరోజు సముద్రానికి వెళ్లవచ్చా?" : "Can I go to sea today?",
-          specialist: "marine",
-        },
-        {
-          id: "gov-check",
-          label: lang === "te" ? "₹20,000 పథకం" : "₹20,000 Relief",
-          query: lang === "te" ? "మత్స్యకారుల సేవలో అర్హత" : "Check Matsyakarula Sevalo eligibility",
-          specialist: "governance",
-        },
-      ],
-      marketData,
-      answeredAtIso: new Date().toISOString(),
-    };
-  }
-
-  if (specialist === "governance") {
+  if (wantsTicket) {
     const governanceData = getGovernanceAdvisory();
-    const replyText = governanceData.summary[lang];
+    if (!craftFromQuery && req.pendingIntent !== "create_ticket") {
+      const clarifyText =
+        lang === "te"
+          ? "వాయిస్ ద్వారా డ్రాఫ్ట్ సాయం టికెట్ సృష్టించడానికి, మీ పడవ రకం చెప్పండి — సాంప్రదాయ పడవ (Traditional), మోటరైజ్డ్ (Motorized), లేదా మెకనైజ్డ్ (Mechanized)? అలాగే బోట్ RC మరియు మత్స్యశాఖ గుర్తింపు కార్డు ఉన్నాయో చెప్పండి."
+          : lang === "teng"
+            ? "Voice dwara draft relief ticket create cheyadaniki, mee boat type cheppandi — Traditional, Motorized, leda Mechanized? Mariyu Boat RC, Fisher ID card unnaya?"
+            : "To raise your draft relief ticket by voice, please tell me your craft type — Traditional, Motorized, or Mechanized — and confirm if you have your Boat RC and Fisher ID card.";
+
+      return {
+        query: req.query,
+        language: lang,
+        harbourId,
+        specialist: "governance",
+        replyText: clarifyText,
+        voiceText: clarifyText,
+        clarificationNeeded: true,
+        nextPendingIntent: "create_ticket",
+        pipeline: {
+          languageLabel: langLabel,
+          intentLabel: "Voice Clarification",
+          specialistLabel: "Governance Desk",
+          sourceLabel: "fisheries.ap.gov.in",
+        },
+        followUps: [
+          {
+            id: "voice-motorized",
+            label: lang === "te" ? "మోటరైజ్డ్ పడవ, RC ఉంది" : "Motorized boat, have RC",
+            query:
+              lang === "te"
+                ? "మోటరైజ్డ్ పడవ, బోట్ RC మరియు కార్డు ఉన్నాయి"
+                : "Motorized boat, I have Boat RC and Fisher ID card",
+            specialist: "governance",
+          },
+          {
+            id: "voice-traditional",
+            label: lang === "te" ? "సాంప్రదాయ పడవ, RC ఉంది" : "Traditional boat, have RC",
+            query:
+              lang === "te"
+                ? "సాంప్రదాయ పడవ, బోట్ RC మరియు కార్డు ఉన్నాయి"
+                : "Traditional boat, I have Boat RC and Fisher ID card",
+            specialist: "governance",
+          },
+        ],
+        governanceData,
+        answeredAtIso: new Date().toISOString(),
+      };
+    }
+
+    const craftType = craftFromQuery ?? "motorized";
+    const createdTicket: ReliefTicket = createReliefTicket({
+      harbourId,
+      craftType,
+      checklist: {
+        hasRegisteredCraft: true,
+        hasFisherIdCard: true,
+        noConcurrentPension: true,
+      },
+    });
+
+    const harbourName = lang === "te" ? HARBOURS[harbourId].nameTe : HARBOURS[harbourId].nameEn;
+    const confirmText =
+      lang === "te"
+        ? `మీ డ్రాఫ్ట్ సాయం టికెట్ ${createdTicket.id} (${harbourName}, ${craftType} పడవ) సృష్టించబడింది! భౌతిక తనిఖీ కోసం మీ బోట్ RC, MFRA లైసెన్స్, మత్స్యశాఖ కార్డు FDO వద్ద చూపించండి. తుది నిర్ణయం అధికారిదే.`
+        : lang === "teng"
+          ? `Mee draft relief ticket ${createdTicket.id} (${harbourName}, ${craftType} boat) create ayyindi! Physical inspection kosam Boat RC, MFRA license, Fisher ID card FDO daggara chupinchandi. Final decision officer de.`
+          : `Your draft relief ticket ${createdTicket.id} for ${harbourName} (${craftType} craft) is created! Bring your Boat RC, MFRA license, and Fisher ID card for FDO verification. Official eligibility is decided by the officer.`;
 
     return {
       query: req.query,
       language: lang,
       harbourId,
       specialist: "governance",
-      replyText,
-      voiceText: replyText,
+      replyText: confirmText,
+      voiceText: confirmText,
+      createdTicket,
       pipeline: {
         languageLabel: langLabel,
-        intentLabel: "Welfare Scheme",
+        intentLabel: "Ticket Created",
         specialistLabel: "Governance Desk",
-        sourceLabel: "fisheries.ap.gov.in",
+        sourceLabel: "Mandal Queue",
       },
       followUps: [
         {
@@ -609,6 +703,106 @@ export async function routeAskQuery(req: AskRequest): Promise<AskResponse> {
           label: lang === "te" ? "చేపల ధరలు" : "Check Fish Price",
           query: lang === "te" ? "ఈరోజు వంజరం ధర ఎంత?" : "What is Vanjaram price?",
           specialist: "market",
+        },
+      ],
+      governanceData,
+      answeredAtIso: new Date().toISOString(),
+    };
+  }
+
+  const specialist =
+    req.pendingIntent === "market_offer" && extractOfferAmount(req.query) !== undefined
+      ? "market"
+      : detectSpecialist(req.query);
+
+  if (specialist === "market") {
+    const fishId = detectFishFromQuery(req.query, req.fishId ?? "vanjaram");
+    const offer = req.buyerOfferInr ?? extractOfferAmount(req.query);
+    const marketData = getMarketIntelligence(harbourId, fishId, offer);
+    const replyText = marketData.evaluation
+      ? marketData.evaluation.message[lang]
+      : lang === "te"
+        ? `SIMULATED DEMO DATA: ${marketData.selectedFish.nameTe} నమూనా ధర ₹${marketData.selectedFish.modalPriceInr}/కిలో (శ్రేణి ₹${marketData.selectedFish.minPriceInr}-₹${marketData.selectedFish.maxPriceInr}). వ్యాపారి చెప్పిన ధరను మైక్‌లో చెబితే పోల్చి చెబుతాను.`
+        : lang === "teng"
+          ? `SIMULATED DEMO DATA: ${marketData.selectedFish.nameTeng} sample rate ₹${marketData.selectedFish.modalPriceInr}/kg (range ₹${marketData.selectedFish.minPriceInr}-₹${marketData.selectedFish.maxPriceInr}). Buyer cheppina rate mic lo chepthe compare chestanu.`
+          : `SIMULATED DEMO DATA: ${marketData.selectedFish.nameEn} demo benchmark is ₹${marketData.selectedFish.modalPriceInr}/kg (range ₹${marketData.selectedFish.minPriceInr}-₹${marketData.selectedFish.maxPriceInr}). Tell me the buyer's offer by voice to compare.`;
+
+    return {
+      query: req.query,
+      language: lang,
+      harbourId,
+      specialist: "market",
+      replyText,
+      voiceText: replyText.replace("SIMULATED DEMO DATA:", "Demo rates only."),
+      clarificationNeeded: !marketData.evaluation,
+      nextPendingIntent: !marketData.evaluation ? "market_offer" : undefined,
+      pipeline: {
+        languageLabel: langLabel,
+        intentLabel: "Market Price",
+        specialistLabel: "Market Desk",
+        sourceLabel: "Demo Benchmark",
+      },
+      followUps: [
+        {
+          id: "offer-620",
+          label: lang === "te" ? "వ్యాపారి 620 అడిగాడు" : "Buyer offered 620",
+          query: lang === "te" ? "వ్యాపారి 620 అడుగుతున్నాడు" : "Buyer offered 620",
+          specialist: "market",
+        },
+        {
+          id: "raise-ticket-voice",
+          label: lang === "te" ? "వాయిస్‌తో టికెట్ వేయండి" : "Raise Relief Ticket",
+          query:
+            lang === "te"
+              ? "వాయిస్‌తో డ్రాఫ్ట్ టికెట్ వేయండి"
+              : "Raise draft relief ticket by voice",
+          specialist: "governance",
+        },
+      ],
+      marketData,
+      answeredAtIso: new Date().toISOString(),
+    };
+  }
+
+  if (specialist === "governance") {
+    const governanceData = getGovernanceAdvisory();
+    const replyText =
+      lang === "te"
+        ? `${governanceData.summary.te} మీ పడవ రకం చెప్పి డ్రాఫ్ట్ టికెట్ ఇప్పుడే వాయిస్‌తో వేయించుకోవచ్చు.`
+        : lang === "teng"
+          ? `${governanceData.summary.teng} Mee boat type cheppi draft ticket ippude voice tho create cheyinchukovachu.`
+          : `${governanceData.summary.en} Say "raise ticket" with your craft type to create a draft ticket by voice.`;
+
+    return {
+      query: req.query,
+      language: lang,
+      harbourId,
+      specialist: "governance",
+      replyText,
+      voiceText: replyText,
+      clarificationNeeded: true,
+      nextPendingIntent: "create_ticket",
+      pipeline: {
+        languageLabel: langLabel,
+        intentLabel: "Welfare Scheme",
+        specialistLabel: "Governance Desk",
+        sourceLabel: "fisheries.ap.gov.in",
+      },
+      followUps: [
+        {
+          id: "raise-ticket-voice",
+          label: lang === "te" ? "వాయిస్‌తో టికెట్ వేయండి" : "Raise Ticket by Voice",
+          query:
+            lang === "te"
+              ? "మోటరైజ్డ్ పడవకు డ్రాఫ్ట్ టికెట్ వేయండి"
+              : "Create draft ticket for motorized boat",
+          specialist: "governance",
+        },
+        {
+          id: "sea-check",
+          label: lang === "te" ? "సముద్ర వాతావరణం" : "Check Sea Safety",
+          query: lang === "te" ? "ఈరోజు సముద్రానికి వెళ్లవచ్చా?" : "Can I go to sea today?",
+          specialist: "marine",
         },
       ],
       governanceData,
@@ -634,7 +828,7 @@ export async function routeAskQuery(req: AskRequest): Promise<AskResponse> {
       languageLabel: langLabel,
       intentLabel: "Marine Safety",
       specialistLabel: "Marine Desk",
-      sourceLabel: marineData.isLive ? "Open-Meteo + IMD/INCOIS" : "Demo + IMD/INCOIS",
+      sourceLabel: marineData.isLive ? "Open-Meteo Live" : "Demo + IMD/INCOIS",
     },
     followUps: [
       {
@@ -644,9 +838,12 @@ export async function routeAskQuery(req: AskRequest): Promise<AskResponse> {
         specialist: "market",
       },
       {
-        id: "gov-check",
-        label: lang === "te" ? "పథకం పత్రాలు" : "Scheme Checklist",
-        query: lang === "te" ? "మత్స్యకారుల సేవలో పత్రాలు చెప్పండి" : "Matsyakarula Sevalo documents",
+        id: "raise-ticket-voice",
+        label: lang === "te" ? "వాయిస్‌తో టికెట్ వేయండి" : "Raise Relief Ticket",
+        query:
+          lang === "te"
+            ? "వాయిస్‌తో డ్రాఫ్ట్ టికెట్ వేయండి"
+            : "Raise draft relief ticket by voice",
         specialist: "governance",
       },
     ],

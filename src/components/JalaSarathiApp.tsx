@@ -53,6 +53,13 @@ export function JalaSarathiApp() {
     js.clearTranscript();
   };
 
+  const handleSelectHarbour = async (id: Parameters<typeof js.selectHarbour>[0]) => {
+    const summary = await js.selectHarbour(id);
+    if (summary) {
+      void voice.speakText(summary);
+    }
+  };
+
   return (
     <div className="min-h-screen flex flex-col bg-gradient-to-b from-[#F4F8F9] via-[#EEF5F7] to-[#E6F0F4] text-[#1E293B] overflow-x-hidden">
       <TopHeader
@@ -64,7 +71,7 @@ export function JalaSarathiApp() {
       <main className="flex-1 max-w-7xl mx-auto w-full p-3 sm:p-5 lg:p-6 grid grid-cols-1 lg:grid-cols-12 gap-5">
         <section
           aria-label="Harbour status and agent pipeline"
-          className="lg:col-span-5 flex flex-col gap-4 min-w-0"
+          className="order-2 lg:order-1 lg:col-span-5 flex flex-col gap-4 min-w-0"
         >
           <HarbourDawnScene
             harbourId={js.harbourId}
@@ -79,7 +86,7 @@ export function JalaSarathiApp() {
             activeHarbourId={js.harbourId}
             language={js.language}
             marineMap={js.marineMap}
-            onSelectHarbour={(id) => void js.selectHarbour(id)}
+            onSelectHarbour={(id) => void handleSelectHarbour(id)}
           />
           <AgentPipelineTrace
             language={js.language}
@@ -90,7 +97,7 @@ export function JalaSarathiApp() {
 
         <section
           aria-label="Voice harbour companion"
-          className="lg:col-span-4 flex flex-col gap-4 min-w-0"
+          className="order-1 lg:order-2 lg:col-span-4 flex flex-col gap-4 min-w-0"
         >
           <VoiceCallCard
             language={js.language}
@@ -112,7 +119,7 @@ export function JalaSarathiApp() {
 
         <section
           aria-label="Specialist live call notes"
-          className="lg:col-span-3 flex flex-col gap-4 min-w-0"
+          className="order-3 lg:col-span-3 flex flex-col gap-4 min-w-0"
         >
           <SpecialistNotesPanel
             language={js.language}

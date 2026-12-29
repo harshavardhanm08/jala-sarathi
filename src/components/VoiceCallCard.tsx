@@ -148,10 +148,55 @@ export function VoiceCallCard({
         ))}
       </div>
 
+      {/* Big Phone-Call Controls — Prominently visible first */}
+      <div className="flex items-center justify-center gap-4 py-2.5 border-y border-slate-200 z-10">
+        <button
+          type="button"
+          onClick={onHearAgain}
+          aria-label="Hear voice answer again"
+          className="flex flex-col items-center justify-center w-13 h-13 rounded-full bg-[#F4F8F9] hover:bg-slate-200 border border-slate-200 text-[#007791] transition-transform active:scale-95 shadow-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#007791]"
+        >
+          <PlayCircle className="w-5 h-5" aria-hidden="true" />
+          <span className="text-[9px] font-bold text-[#0A2540] mt-0.5">
+            {strings.hearAgain}
+          </span>
+        </button>
+
+        <button
+          type="button"
+          onClick={onToggleMic}
+          aria-label={isListening ? "Stop recording" : "Start voice question"}
+          className={`relative flex items-center justify-center w-20 h-20 rounded-full text-white shadow-xl transition-all duration-300 active:scale-95 border-4 border-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#E85D43] ${
+            isListening
+              ? "bg-rose-600 hover:bg-rose-700 shadow-rose-500/35"
+              : "bg-[#E85D43] hover:bg-[#D44E35] shadow-[#E85D43]/35"
+          }`}
+        >
+          <span className="absolute inset-0 rounded-full bg-[#E85D43] animate-ping opacity-20 pointer-events-none" />
+          {isListening ? (
+            <Square className="w-8 h-8" aria-hidden="true" />
+          ) : (
+            <Mic className="w-9 h-9" aria-hidden="true" />
+          )}
+        </button>
+
+        <button
+          type="button"
+          onClick={onEndCall}
+          aria-label="Reset call transcript"
+          className="flex flex-col items-center justify-center w-13 h-13 rounded-full bg-[#F4F8F9] hover:bg-rose-50 hover:border-rose-300 border border-slate-200 text-rose-600 transition-transform active:scale-95 shadow-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-500"
+        >
+          <PhoneOff className="w-5 h-5" aria-hidden="true" />
+          <span className="text-[9px] font-bold text-[#0A2540] mt-0.5">
+            {strings.endCall}
+          </span>
+        </button>
+      </div>
+
       {/* Transcript Bubbles */}
       <div
         aria-live="polite"
-        className="flex-1 overflow-y-auto max-h-[185px] space-y-2.5 my-2 p-3 rounded-2xl bg-[#F4F8F9] border border-slate-200 z-10"
+        className="flex-1 overflow-y-auto max-h-[175px] space-y-2.5 my-2 p-3 rounded-2xl bg-[#F4F8F9] border border-slate-200 z-10"
       >
         {transcript.map((item) => (
           <div
@@ -229,51 +274,6 @@ export function VoiceCallCard({
             </button>
           ))}
         </div>
-      </div>
-
-      {/* Big Phone-Call Controls */}
-      <div className="flex items-center justify-center gap-4 pt-2 border-t border-slate-200 z-10">
-        <button
-          type="button"
-          onClick={onHearAgain}
-          aria-label="Hear voice answer again"
-          className="flex flex-col items-center justify-center w-13 h-13 rounded-full bg-[#F4F8F9] hover:bg-slate-200 border border-slate-200 text-[#007791] transition-transform active:scale-95 shadow-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#007791]"
-        >
-          <PlayCircle className="w-5 h-5" aria-hidden="true" />
-          <span className="text-[9px] font-bold text-[#0A2540] mt-0.5">
-            {strings.hearAgain}
-          </span>
-        </button>
-
-        <button
-          type="button"
-          onClick={onToggleMic}
-          aria-label={isListening ? "Stop recording" : "Start voice question"}
-          className={`relative flex items-center justify-center w-20 h-20 rounded-full text-white shadow-xl transition-all duration-300 active:scale-95 border-4 border-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#E85D43] ${
-            isListening
-              ? "bg-rose-600 hover:bg-rose-700 shadow-rose-500/35"
-              : "bg-[#E85D43] hover:bg-[#D44E35] shadow-[#E85D43]/35"
-          }`}
-        >
-          <span className="absolute inset-0 rounded-full bg-[#E85D43] animate-ping opacity-20 pointer-events-none" />
-          {isListening ? (
-            <Square className="w-8 h-8" aria-hidden="true" />
-          ) : (
-            <Mic className="w-9 h-9" aria-hidden="true" />
-          )}
-        </button>
-
-        <button
-          type="button"
-          onClick={onEndCall}
-          aria-label="Reset call transcript"
-          className="flex flex-col items-center justify-center w-13 h-13 rounded-full bg-[#F4F8F9] hover:bg-rose-50 hover:border-rose-300 border border-slate-200 text-rose-600 transition-transform active:scale-95 shadow-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-500"
-        >
-          <PhoneOff className="w-5 h-5" aria-hidden="true" />
-          <span className="text-[9px] font-bold text-[#0A2540] mt-0.5">
-            {strings.endCall}
-          </span>
-        </button>
       </div>
 
       {/* Typed Fallback Input */}
