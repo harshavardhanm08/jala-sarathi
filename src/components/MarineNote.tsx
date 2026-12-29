@@ -70,7 +70,7 @@ export function MarineNote({
         <div className="text-[11px] font-bold text-[#0A2540]">
           {strings.scheduleHeading}
         </div>
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
           <div>
             <label htmlFor="depTimeInput" className="text-[10px] text-slate-500 block mb-0.5">
               {strings.departure}
