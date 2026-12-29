@@ -45,6 +45,7 @@ export function useVoiceCall(language: LanguageCode, sarvamConfigured = false) {
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const activeAudioRef = useRef<HTMLAudioElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
+  const speakSeqRef = useRef(0);
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -76,8 +77,10 @@ export function useVoiceCall(language: LanguageCode, sarvamConfigured = false) {
   }, [vhfChimeEnabled]);
 
   const stopSpeaking = useCallback(() => {
+    speakSeqRef.current += 1;
     if (activeAudioRef.current) {
       activeAudioRef.current.pause();
+      activeAudioRef.current.currentTime = 0;
       activeAudioRef.current = null;
     }
     if (typeof window !== "undefined" && "speechSynthesis" in window) {
@@ -87,28 +90,39 @@ export function useVoiceCall(language: LanguageCode, sarvamConfigured = false) {
   }, []);
 
   const speakText = useCallback(
-    async (text: string) => {
+    async (text: string, overrideLang?: LanguageCode) => {
       if (!text.trim()) return;
       stopSpeaking();
-      setIsSpeaking(true);
+      const seq = speakSeqRef.current;
+      const targetLang = overrideLang ?? language;
 
       try {
         const res = await fetch("/api/voice/tts", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ text, language }),
+          body: JSON.stringify({ text, language: targetLang }),
         });
+
+        if (seq !== speakSeqRef.current) return;
 
         if (res.ok) {
           const data = (await res.json()) as {
             fallback?: boolean;
             audioBase64?: string | null;
           };
+          if (seq !== speakSeqRef.current) return;
           if (!data.fallback && data.audioBase64) {
             const audio = new Audio(`data:audio/wav;base64,${data.audioBase64}`);
             activeAudioRef.current = audio;
-            audio.onended = () => setIsSpeaking(false);
-            audio.onerror = () => setIsSpeaking(false);
+            audio.onplay = () => {
+              if (seq === speakSeqRef.current) setIsSpeaking(true);
+            };
+            audio.onended = () => {
+              if (seq === speakSeqRef.current) setIsSpeaking(false);
+            };
+            audio.onerror = () => {
+              if (seq === speakSeqRef.current) setIsSpeaking(false);
+            };
             await audio.play();
             return;
           }
@@ -117,12 +131,21 @@ export function useVoiceCall(language: LanguageCode, sarvamConfigured = false) {
         // Fallback to browser SpeechSynthesis
       }
 
+      if (seq !== speakSeqRef.current) return;
+
       if (typeof window !== "undefined" && "speechSynthesis" in window) {
         const utterance = new SpeechSynthesisUtterance(text);
-        utterance.lang = language === "te" ? "te-IN" : "en-IN";
+        utterance.lang = targetLang === "te" ? "te-IN" : "en-IN";
         utterance.rate = 0.96;
-        utterance.onend = () => setIsSpeaking(false);
-        utterance.onerror = () => setIsSpeaking(false);
+        utterance.onstart = () => {
+          if (seq === speakSeqRef.current) setIsSpeaking(true);
+        };
+        utterance.onend = () => {
+          if (seq === speakSeqRef.current) setIsSpeaking(false);
+        };
+        utterance.onerror = () => {
+          if (seq === speakSeqRef.current) setIsSpeaking(false);
+        };
         window.speechSynthesis.speak(utterance);
       } else {
         setIsSpeaking(false);

@@ -11,9 +11,9 @@ export function getSarvamApiKeys(): string[] {
     .filter((k): k is string => Boolean(k && k.length > 0));
 }
 
-function mapLanguageToSarvamBcp47(lang: LanguageCode): string {
+function mapLanguageToSarvamBcp47(lang: LanguageCode, mode: "stt" | "tts"): string {
   if (lang === "te") return "te-IN";
-  if (lang === "teng") return "te-IN";
+  if (lang === "teng") return mode === "stt" ? "te-IN" : "en-IN";
   return "en-IN";
 }
 
@@ -40,8 +40,8 @@ export async function transcribeWithSarvam(
     try {
       const formData = new FormData();
       formData.append("file", audioBlob, filename || "voice.webm");
-      formData.append("model", "saaras:v2");
-      formData.append("language_code", mapLanguageToSarvamBcp47(language));
+      formData.append("model", "saaras:v3");
+      formData.append("language_code", mapLanguageToSarvamBcp47(language, "stt"));
 
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), 8000);
@@ -101,7 +101,7 @@ export async function synthesizeWithSarvam(
   }
 
   const trimmed = text.slice(0, 500);
-  const targetLang = mapLanguageToSarvamBcp47(language);
+  const targetLang = mapLanguageToSarvamBcp47(language, "tts");
 
   for (const apiKey of keys) {
     try {

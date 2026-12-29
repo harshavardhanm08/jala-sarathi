@@ -121,7 +121,10 @@ export function JalaSarathiApp() {
     <div className="min-h-screen flex flex-col bg-gradient-to-b from-[#F4F8F9] via-[#EEF5F7] to-[#E6F0F4] text-[#1E293B] overflow-x-hidden">
       <TopHeader
         language={js.language}
-        onChangeLanguage={js.changeLanguage}
+        onChangeLanguage={(nextLang) => {
+          voice.stopSpeaking();
+          js.changeLanguage(nextLang);
+        }}
         onOpenOfficer={() => setOfficerOpen(true)}
         onTriggerSos={handleTriggerSos}
       />
