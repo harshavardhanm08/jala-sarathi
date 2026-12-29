@@ -183,7 +183,6 @@ export default function Home(){
     <label>Harbour<select value={harbour} onChange={e=>setHarbour(e.target.value)}>{HARBOURS.map(h=><option key={h.id} value={h.id}>{h.name}</option>)}</select></label>
     <label>Departure<input type="datetime-local" value={departure} onChange={e=>setDeparture(e.target.value)}/></label>
     <label>Return<input type="datetime-local" value={ret} onChange={e=>setRet(e.target.value)}/></label>
-    <label>Language<select value={language} onChange={e=>chooseLanguage(e.target.value)}><option>Tenglish</option><option>Telugu</option><option>English</option></select></label>
    </div>
   <svg className="waves" viewBox="0 0 1200 120" preserveAspectRatio="none" aria-hidden="true"><path className="wave wave1" d="M0 70 Q150 30 300 70 T600 70 T900 70 T1200 70 V120 H0 Z"/><path className="wave wave2" d="M0 90 Q150 55 300 90 T600 90 T900 90 T1200 90 V120 H0 Z"/></svg>
   </header>

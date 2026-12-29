@@ -50,3 +50,5 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{ou
 @keyframes heroZoom{from{transform:scale(1) translateX(0)}to{transform:scale(1.07) translateX(-1.5%)}}
 @media(max-width:760px){.hero{background:linear-gradient(180deg,rgba(10,37,64,.9),rgba(10,37,64,.72) 55%,rgba(0,119,145,.45)),url('/hero-harbour.webp') center/cover no-repeat}}
 .net{display:inline-block;width:fit-content;max-width:100%}
+.hero .controls{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:760px){.hero .controls{grid-template-columns:minmax(0,1fr)}}
