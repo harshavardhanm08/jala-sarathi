@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://jala-sarathi.vercel.app/sitemap.xml
