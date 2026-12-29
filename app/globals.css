@@ -27,7 +27,7 @@ footer{padding:28px 6px;color:#475569;line-height:1.6}
 .langChips{display:flex;gap:10px;flex-wrap:wrap;margin-top:28px;position:relative;z-index:2}.chip{background:#ffffff22;border:1px solid #ffffff55}.chip.active{background:#E85D43}
 .hero .controls{margin-bottom:72px}
 .card{background:linear-gradient(180deg,#ffffff,#F4F8F9);backdrop-filter:blur(8px)}
-.reveal{opacity:0;transform:translateY(18px);transition:opacity .6s ease,transform .6s ease}.reveal.visible{opacity:1;transform:none}
+.reveal{opacity:1;transform:none;transition:opacity .6s ease,transform .6s ease}.reveal.visible{opacity:1;transform:none}
 .mic{position:relative}.mic.listening{box-shadow:0 0 0 0 #E85D4366;animation:pulse 1s infinite,ring 1.4s infinite}
 @keyframes ring{to{box-shadow:0 0 0 28px #E85D4300}}
 .activity{background:#0A2540;color:#F4F8F9}.activityHead{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center}
