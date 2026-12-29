@@ -9,14 +9,14 @@
 }
 
 body {
-  font-family: var(--font-jakarta), var(--font-telugu), system-ui, -apple-system, sans-serif;
+  font-family: "Plus Jakarta Sans", "Noto Sans Telugu", system-ui, -apple-system, sans-serif;
   background-color: #F4F8F9;
   color: #1E293B;
   overflow-x: hidden;
 }
 
 .telugu-text {
-  font-family: var(--font-telugu), system-ui, sans-serif;
+  font-family: "Noto Sans Telugu", system-ui, sans-serif;
 }
 
 .glass-card {

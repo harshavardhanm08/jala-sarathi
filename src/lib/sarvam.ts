@@ -7,7 +7,7 @@ export function getSarvamApiKeys(): string[] {
     process.env.SARVAM_API_KEY_3,
   ];
   return candidates
-    .map((k) => k?.trim())
+    .map((k) => k?.trim().replace(/^["']|["']$/g, ""))
     .filter((k): k is string => Boolean(k && k.length > 0));
 }
 
@@ -114,11 +114,9 @@ export async function synthesizeWithSarvam(
           "api-subscription-key": apiKey,
         },
         body: JSON.stringify({
-          inputs: [trimmed],
+          text: trimmed,
           target_language_code: targetLang,
-          speaker: "anushka",
-          model: "bulbul:v2",
-          enable_preprocessing: true,
+          model: "bulbul:v3",
         }),
         signal: controller.signal,
       });
