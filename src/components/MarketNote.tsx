@@ -29,7 +29,9 @@ export function MarketNote({
     onCompareOffer(parsed);
   };
 
-  const selected = marketData?.selectedFish;
+  const selected =
+    marketData?.items.find((item) => item.id === selectedFishId) ??
+    marketData?.selectedFish;
 
   return (
     <div className="call-note-slide glass-card rounded-2xl p-4 border border-slate-200/90 shadow-lg flex flex-col gap-3.5">
