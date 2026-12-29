@@ -3,7 +3,8 @@ import {useEffect,useRef,useState} from 'react';
 // @ts-ignore
 import {HARBOURS,PRICES,detectLanguage} from '../lib/core.mjs';
 
-const SAMPLES=['Repu samudram ki vellacha?','Ee roju vanjaram rate entha?','Ban time lo dabbulu vastaya? Nenu eligible na?'];
+const SAMPLES:any={Tenglish:['Repu samudram ki vellacha?','Ee roju vanjaram rate entha?','Ban time lo dabbulu vastaya? Nenu eligible na?'],Telugu:['రేపు సముద్రంలోకి వెళ్లవచ్చా?','ఈరోజు వంజరం ధర ఎంత?','పథకం డబ్బులు వస్తాయా? నేను అర్హుడినా?'],English:['Can I go to sea tomorrow?','What is vanjaram price today?','Will I get scheme money during ban?']};
+const UI:any={Tenglish:{ready:'Ready anna. Mic tap cheyandi leda Tenglish lo type cheyandi.',placeholder:'Tenglish lo type cheyandi: Repu samudram ki vellacha?'},Telugu:{ready:'సిద్ధం. మైక్ నొక్కండి లేదా తెలుగులో టైప్ చేయండి.',placeholder:'తెలుగులో టైప్ చేయండి: రేపు సముద్రంలోకి వెళ్లవచ్చా?'},English:{ready:'Ready. Tap mic or type in English.',placeholder:'Type in English: Can I go to sea tomorrow?'}};
 
 export default function Home(){
  const [harbour,setHarbour]=useState('visakhapatnam');
@@ -12,7 +13,7 @@ export default function Home(){
  const [language,setLanguage]=useState('Tenglish');
  const [query,setQuery]=useState('');
  const [answer,setAnswer]=useState<any>(null);
- const [status,setStatus]=useState('Ready. Tap mic or type in Tenglish.');
+ const [status,setStatus]=useState(UI.Tenglish.ready);
  const [listening,setListening]=useState(false);
  const [online,setOnline]=useState(true);
  const [offer,setOffer]=useState('');
@@ -30,6 +31,7 @@ export default function Home(){
   document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
   setOnline(navigator.onLine);const on=()=>setOnline(true),off=()=>setOnline(false);window.addEventListener('online',on);window.addEventListener('offline',off);return()=>{window.removeEventListener('online',on);window.removeEventListener('offline',off);}},[]);
 
+ function chooseLanguage(l:string){setLanguage(l);setStatus(UI[l].ready);}
  function record(intent:string,lang:string,label:string,started:number){
   const specialist=intent==='marine'?'Marine Intelligence':intent==='market'?'Market Intelligence':'Fisheries Governance';
   const latency=Math.max(1,Math.round(performance.now()-started));
@@ -89,14 +91,14 @@ export default function Home(){
    <div className="brand"><img src="/icon.svg" alt="Jala Sarathi logo"/><div><strong>Jala Sarathi</strong><span>Voice companion for fisherfolk</span></div></div>
    <div className="net">{online?'● Online':'○ Offline — cached shell'} · {new Date().toLocaleDateString('en-IN')}</div>
    <div className="sun" aria-hidden="true"></div>
-   <div className="langChips" role="group" aria-label="Answer language">{['Telugu','Tenglish','English'].map(l=><button key={l} className={language===l?'chip active':'chip'} onClick={()=>setLanguage(l)} aria-pressed={language===l}>{l==='Telugu'?'తెలుగు':l}</button>)}</div>
+   <div className="langChips" role="group" aria-label="Answer language">{['Telugu','Tenglish','English'].map(l=><button key={l} className={language===l?'chip active':'chip'} onClick={()=>chooseLanguage(l)} aria-pressed={language===l}>{l==='Telugu'?'తెలుగు':l}</button>)}</div>
    <h1>Can I go to sea today?<br/><em>Ask by voice.</em></h1>
    <p>One voice agent, three specialists — marine advisory, fish reference price and scheme guidance for Andhra Pradesh fisherfolk.</p>
    <div className="controls">
     <label>Harbour<select value={harbour} onChange={e=>setHarbour(e.target.value)}>{HARBOURS.map((h:any)=><option key={h.id} value={h.id}>{h.name}</option>)}</select></label>
     <label>Departure<input type="datetime-local" value={departure} onChange={e=>setDeparture(e.target.value)}/></label>
     <label>Return<input type="datetime-local" value={ret} onChange={e=>setRet(e.target.value)}/></label>
-    <label>Language<select value={language} onChange={e=>setLanguage(e.target.value)}><option>Tenglish</option><option>Telugu</option><option>English</option></select></label>
+    <label>Language<select value={language} onChange={e=>chooseLanguage(e.target.value)}><option>Tenglish</option><option>Telugu</option><option>English</option></select></label>
    </div>
   <svg className="waves" viewBox="0 0 1200 120" preserveAspectRatio="none" aria-hidden="true"><path className="wave wave1" d="M0 70 Q150 30 300 70 T600 70 T900 70 T1200 70 V120 H0 Z"/><path className="wave wave2" d="M0 90 Q150 55 300 90 T600 90 T900 90 T1200 90 V120 H0 Z"/></svg>
   </header>
@@ -105,9 +107,9 @@ export default function Home(){
    <button className={listening?'mic listening':'mic'} onClick={mic} aria-label="Speak to Jala Sarathi">🎙</button>
    <p className="status" role="status">{status}</p>
    <p className="consent">Mic is used only to transcribe your question. No raw voice is stored. Demo mode works without keys.</p>
-   <div className="samples">{SAMPLES.map(s=><button key={s} onClick={()=>ask(s)}>{s}</button>)}</div>
+   <div className="samples">{SAMPLES[language].map((s:string)=><button key={s} onClick={()=>ask(s)}>{s}</button>)}</div>
    <form onSubmit={e=>{e.preventDefault();ask(query);}} className="ask">
-    <input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Type in Tenglish: Repu samudram ki vellacha?" aria-label="Type your question"/>
+    <input value={query} onChange={e=>setQuery(e.target.value)} placeholder={UI[language].placeholder} aria-label="Type your question"/>
     <button type="submit">Ask</button>
    </form>
   </section>
