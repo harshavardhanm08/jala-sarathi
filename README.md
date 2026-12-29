@@ -99,15 +99,6 @@ npm test
 npm run build
 ```
 
-## Post-launch checklist
-
-- [ ] Domain connected and site live on Vercel
-- [ ] Google Search Console verified and `sitemap.xml` submitted
-- [ ] SEO title, description, keywords, Open Graph/Twitter cards, canonical, `robots.txt`, `sitemap.xml` and JSON-LD checked on the live domain
-- [ ] Absolute Open Graph image URL updated after the final domain is known
-- [ ] Useful public content checked: marine, price and scheme journeys explainable without login
-- [ ] Fast mobile load, no broken links, real-phone PWA install and offline shell retested
-- [ ] Optional Umami analytics and Tally contact form enabled only with real IDs
 
 ## Roadmap
 
