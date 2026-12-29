@@ -10,8 +10,8 @@
 
 body {
   font-family: var(--font-jakarta), var(--font-telugu), system-ui, -apple-system, sans-serif;
-  background-color: #071728;
-  color: #F4F8F9;
+  background-color: #F4F8F9;
+  color: #1E293B;
   overflow-x: hidden;
 }
 
@@ -20,14 +20,15 @@ body {
 }
 
 .glass-card {
-  background: rgba(10, 37, 64, 0.74);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
 }
 
 .glass-pill {
-  background: rgba(10, 37, 64, 0.85);
+  background: rgba(255, 255, 255, 0.88);
   backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
 }
 
 @keyframes waveMotion {
@@ -48,26 +49,6 @@ body {
 
 .animate-wave-fast {
   animation: waveMotion 10s cubic-bezier(0.36, 0.45, 0.63, 0.53) -2s infinite;
-}
-
-@keyframes beamSweep {
-  0% {
-    transform: rotate(-35deg);
-    opacity: 0.85;
-  }
-  50% {
-    transform: rotate(45deg);
-    opacity: 0.95;
-  }
-  100% {
-    transform: rotate(-35deg);
-    opacity: 0.85;
-  }
-}
-
-.lighthouse-beam {
-  transform-origin: 22px 24px;
-  animation: beamSweep 8s ease-in-out infinite;
 }
 
 @keyframes barBounce {
@@ -91,11 +72,11 @@ body {
 @keyframes pulseAura {
   0% {
     transform: scale(0.96);
-    box-shadow: 0 0 0 0 rgba(232, 93, 67, 0.7);
+    box-shadow: 0 0 0 0 rgba(232, 93, 67, 0.45);
   }
   70% {
     transform: scale(1.04);
-    box-shadow: 0 0 0 20px rgba(232, 93, 67, 0);
+    box-shadow: 0 0 0 18px rgba(232, 93, 67, 0);
   }
   100% {
     transform: scale(0.96);
@@ -114,7 +95,7 @@ body {
 @keyframes noteSlideUp {
   from {
     opacity: 0;
-    transform: translateY(16px) scale(0.98);
+    transform: translateY(14px) scale(0.98);
   }
   to {
     opacity: 1;

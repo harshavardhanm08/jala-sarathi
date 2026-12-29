@@ -54,7 +54,7 @@ export function JalaSarathiApp() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#071728] text-[#F4F8F9] overflow-x-hidden">
+    <div className="min-h-screen flex flex-col bg-gradient-to-b from-[#F4F8F9] via-[#EEF5F7] to-[#E6F0F4] text-[#1E293B] overflow-x-hidden">
       <TopHeader
         language={js.language}
         onChangeLanguage={js.changeLanguage}

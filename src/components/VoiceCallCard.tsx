@@ -73,19 +73,19 @@ export function VoiceCallCard({
   };
 
   return (
-    <div className="glass-card rounded-3xl p-4 sm:p-5 border border-white/15 shadow-2xl flex flex-col justify-between relative overflow-hidden min-h-[580px]">
-      <div className="absolute -top-20 -left-20 w-48 h-48 bg-[#E85D43]/20 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute -bottom-20 -right-20 w-48 h-48 bg-[#007791]/25 rounded-full blur-3xl pointer-events-none" />
+    <div className="glass-card rounded-3xl p-4 sm:p-5 border border-slate-200/90 shadow-xl flex flex-col justify-between relative overflow-hidden min-h-[580px]">
+      <div className="absolute -top-20 -left-20 w-48 h-48 bg-[#E85D43]/10 rounded-full blur-3xl pointer-events-none" />
+      <div className="absolute -bottom-20 -right-20 w-48 h-48 bg-[#007791]/12 rounded-full blur-3xl pointer-events-none" />
 
       {/* Call Status Bar */}
-      <div className="flex items-center justify-between border-b border-white/10 pb-3 z-10">
+      <div className="flex items-center justify-between border-b border-slate-200 pb-3 z-10">
         <div className="flex items-center gap-2">
-          <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping" />
-          <span className="text-xs font-bold uppercase tracking-wider text-emerald-300">
+          <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping" />
+          <span className="text-xs font-bold uppercase tracking-wider text-emerald-700">
             {strings.audioLinkConnected}
           </span>
         </div>
-        <div className="flex items-center gap-1.5 text-xs font-mono text-white/75 bg-black/35 px-2.5 py-1 rounded-md">
+        <div className="flex items-center gap-1.5 text-xs font-mono text-[#0A2540] bg-[#F4F8F9] border border-slate-200 px-2.5 py-1 rounded-md">
           <Phone className="w-3 h-3 text-[#E85D43]" aria-hidden="true" />
           <span>{formatDuration(callSeconds)}</span>
         </div>
@@ -95,12 +95,12 @@ export function VoiceCallCard({
       <div className="my-3 flex flex-col items-center text-center z-10">
         <div className="relative mb-2.5">
           <div
-            className={`absolute inset-0 rounded-full bg-[#E85D43]/30 ${
+            className={`absolute inset-0 rounded-full bg-[#E85D43]/20 ${
               isListening || isSpeaking ? "avatar-call-ring-active" : "avatar-call-ring"
             }`}
           />
-          <div className="relative w-24 h-24 rounded-full p-1 bg-gradient-to-tr from-[#E85D43] via-[#007791] to-amber-300 shadow-xl flex items-center justify-center">
-            <div className="w-full h-full rounded-full bg-[#0A2540] flex items-center justify-center overflow-hidden border-2 border-white/20">
+          <div className="relative w-24 h-24 rounded-full p-1 bg-gradient-to-tr from-[#E85D43] via-[#007791] to-amber-300 shadow-lg flex items-center justify-center">
+            <div className="w-full h-full rounded-full bg-[#0A2540] flex items-center justify-center overflow-hidden border-2 border-white">
               <svg className="w-14 h-14 text-white" viewBox="0 0 64 64" fill="none" aria-hidden="true">
                 <path d="M16 28C16 18 22 12 32 12C42 12 48 18 48 28H16Z" fill="#E85D43" />
                 <path d="M14 28H50C52 28 52 32 48 32H16C12 32 12 28 14 28Z" fill="#C2410C" />
@@ -114,15 +114,15 @@ export function VoiceCallCard({
               </svg>
             </div>
           </div>
-          <span className="absolute -bottom-1 -right-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-[#E85D43] text-white border border-white/20 shadow">
+          <span className="absolute -bottom-1 -right-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-[#E85D43] text-white border-2 border-white shadow">
             {specialistLabel(activeSpecialist)}
           </span>
         </div>
 
-        <h3 className="text-xl font-extrabold text-white tracking-tight">Jala Sarathi</h3>
+        <h3 className="text-xl font-extrabold text-[#0A2540] tracking-tight">Jala Sarathi</h3>
         <p
           aria-live="polite"
-          className="text-xs text-teal-300 font-medium mt-0.5 telugu-text"
+          className="text-xs text-[#007791] font-semibold mt-0.5 telugu-text"
         >
           {statusText}
         </p>
@@ -139,10 +139,10 @@ export function VoiceCallCard({
             }}
             className={`w-1.5 rounded-full wave-bar ${
               idx % 3 === 0
-                ? "bg-teal-400"
+                ? "bg-[#007791]"
                 : idx % 3 === 1
                   ? "bg-[#E85D43]"
-                  : "bg-amber-400"
+                  : "bg-amber-500"
             } ${isListening || isSpeaking ? "wave-bar-active" : ""}`}
           />
         ))}
@@ -151,7 +151,7 @@ export function VoiceCallCard({
       {/* Transcript Bubbles */}
       <div
         aria-live="polite"
-        className="flex-1 overflow-y-auto max-h-[185px] space-y-2.5 my-2 p-3 rounded-2xl bg-black/35 border border-white/10 z-10"
+        className="flex-1 overflow-y-auto max-h-[185px] space-y-2.5 my-2 p-3 rounded-2xl bg-[#F4F8F9] border border-slate-200 z-10"
       >
         {transcript.map((item) => (
           <div
@@ -160,7 +160,7 @@ export function VoiceCallCard({
           >
             <span
               className={`text-[10px] mb-0.5 font-semibold ${
-                item.role === "user" ? "text-white/55" : "text-[#E85D43]"
+                item.role === "user" ? "text-slate-500" : "text-[#E85D43]"
               }`}
             >
               {item.role === "user"
@@ -168,10 +168,10 @@ export function VoiceCallCard({
                 : `${strings.agentLabel} (${specialistLabel(item.specialist ?? "marine")})`}
             </span>
             <div
-              className={`max-w-[90%] rounded-2xl px-3.5 py-2 text-xs leading-relaxed shadow ${
+              className={`max-w-[90%] rounded-2xl px-3.5 py-2 text-xs leading-relaxed shadow-xs ${
                 item.role === "user"
                   ? "rounded-tr-none bg-[#007791] text-white font-semibold"
-                  : "rounded-tl-none bg-[#1E293B] text-teal-100 border border-teal-500/20"
+                  : "rounded-tl-none bg-white text-[#0A2540] border border-slate-200"
               }`}
             >
               {item.text}
@@ -184,7 +184,7 @@ export function VoiceCallCard({
       {(voiceNotice || errorMessage) && (
         <div
           role="status"
-          className="z-10 mb-2 px-3 py-1.5 rounded-xl bg-amber-500/15 border border-amber-400/35 text-[11px] text-amber-200"
+          className="z-10 mb-2 px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-300 text-[11px] text-amber-900 font-medium"
         >
           {errorMessage ?? voiceNotice}
         </div>
@@ -192,29 +192,29 @@ export function VoiceCallCard({
 
       {/* Sample Questions + Follow-up Chips */}
       <div className="z-10 mb-2 space-y-1.5">
-        <div className="text-[10px] text-white/60 font-semibold flex items-center justify-between">
+        <div className="text-[10px] text-slate-500 font-semibold flex items-center justify-between">
           <span>{strings.samplesHeading}</span>
-          <span className="text-teal-300">{strings.tapToSpeak}</span>
+          <span className="text-[#007791]">{strings.tapToSpeak}</span>
         </div>
         <div className="flex flex-wrap gap-1.5">
           <button
             type="button"
             onClick={() => onSubmitQuery(strings.samples.marine.query)}
-            className="min-h-[34px] text-xs px-2.5 py-1 rounded-full bg-[#1E293B] hover:bg-[#007791] text-white/90 border border-white/10 transition-colors"
+            className="min-h-[34px] text-xs px-2.5 py-1 rounded-full bg-[#F4F8F9] hover:bg-[#007791] hover:text-white text-[#0A2540] border border-slate-200 font-medium transition-colors"
           >
             {strings.samples.marine.label}
           </button>
           <button
             type="button"
             onClick={() => onSubmitQuery(strings.samples.market.query)}
-            className="min-h-[34px] text-xs px-2.5 py-1 rounded-full bg-[#1E293B] hover:bg-[#007791] text-white/90 border border-white/10 transition-colors"
+            className="min-h-[34px] text-xs px-2.5 py-1 rounded-full bg-[#F4F8F9] hover:bg-[#007791] hover:text-white text-[#0A2540] border border-slate-200 font-medium transition-colors"
           >
             {strings.samples.market.label}
           </button>
           <button
             type="button"
             onClick={() => onSubmitQuery(strings.samples.governance.query)}
-            className="min-h-[34px] text-xs px-2.5 py-1 rounded-full bg-[#1E293B] hover:bg-[#007791] text-white/90 border border-white/10 transition-colors"
+            className="min-h-[34px] text-xs px-2.5 py-1 rounded-full bg-[#F4F8F9] hover:bg-[#007791] hover:text-white text-[#0A2540] border border-slate-200 font-medium transition-colors"
           >
             {strings.samples.governance.label}
           </button>
@@ -223,7 +223,7 @@ export function VoiceCallCard({
               key={fu.id}
               type="button"
               onClick={() => onSubmitQuery(fu.query)}
-              className="min-h-[34px] text-xs px-2.5 py-1 rounded-full bg-teal-900/50 hover:bg-[#007791] text-teal-100 border border-teal-400/30 transition-colors"
+              className="min-h-[34px] text-xs px-2.5 py-1 rounded-full bg-[#007791]/10 hover:bg-[#007791] hover:text-white text-[#007791] border border-[#007791]/25 font-semibold transition-colors"
             >
               {fu.label}
             </button>
@@ -232,15 +232,15 @@ export function VoiceCallCard({
       </div>
 
       {/* Big Phone-Call Controls */}
-      <div className="flex items-center justify-center gap-4 pt-2 border-t border-white/10 z-10">
+      <div className="flex items-center justify-center gap-4 pt-2 border-t border-slate-200 z-10">
         <button
           type="button"
           onClick={onHearAgain}
           aria-label="Hear voice answer again"
-          className="flex flex-col items-center justify-center w-13 h-13 rounded-full bg-[#1E293B] hover:bg-[#2A3B52] border border-white/15 text-teal-300 transition-transform active:scale-95 shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-300"
+          className="flex flex-col items-center justify-center w-13 h-13 rounded-full bg-[#F4F8F9] hover:bg-slate-200 border border-slate-200 text-[#007791] transition-transform active:scale-95 shadow-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#007791]"
         >
           <PlayCircle className="w-5 h-5" aria-hidden="true" />
-          <span className="text-[9px] font-bold text-white/80 mt-0.5">
+          <span className="text-[9px] font-bold text-[#0A2540] mt-0.5">
             {strings.hearAgain}
           </span>
         </button>
@@ -249,13 +249,13 @@ export function VoiceCallCard({
           type="button"
           onClick={onToggleMic}
           aria-label={isListening ? "Stop recording" : "Start voice question"}
-          className={`relative flex items-center justify-center w-20 h-20 rounded-full text-white shadow-2xl transition-all duration-300 active:scale-95 border-4 border-white/20 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white ${
+          className={`relative flex items-center justify-center w-20 h-20 rounded-full text-white shadow-xl transition-all duration-300 active:scale-95 border-4 border-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#E85D43] ${
             isListening
-              ? "bg-rose-600 hover:bg-rose-700 shadow-rose-600/50"
-              : "bg-[#E85D43] hover:bg-[#D44E35] shadow-[#E85D43]/50"
+              ? "bg-rose-600 hover:bg-rose-700 shadow-rose-500/35"
+              : "bg-[#E85D43] hover:bg-[#D44E35] shadow-[#E85D43]/35"
           }`}
         >
-          <span className="absolute inset-0 rounded-full bg-[#E85D43] animate-ping opacity-25 pointer-events-none" />
+          <span className="absolute inset-0 rounded-full bg-[#E85D43] animate-ping opacity-20 pointer-events-none" />
           {isListening ? (
             <Square className="w-8 h-8" aria-hidden="true" />
           ) : (
@@ -267,10 +267,10 @@ export function VoiceCallCard({
           type="button"
           onClick={onEndCall}
           aria-label="Reset call transcript"
-          className="flex flex-col items-center justify-center w-13 h-13 rounded-full bg-[#1E293B] hover:bg-rose-900/45 hover:border-rose-500/50 border border-white/15 text-rose-400 transition-transform active:scale-95 shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-400"
+          className="flex flex-col items-center justify-center w-13 h-13 rounded-full bg-[#F4F8F9] hover:bg-rose-50 hover:border-rose-300 border border-slate-200 text-rose-600 transition-transform active:scale-95 shadow-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-500"
         >
           <PhoneOff className="w-5 h-5" aria-hidden="true" />
-          <span className="text-[9px] font-bold text-white/80 mt-0.5">
+          <span className="text-[9px] font-bold text-[#0A2540] mt-0.5">
             {strings.endCall}
           </span>
         </button>
@@ -284,12 +284,12 @@ export function VoiceCallCard({
           onChange={(e) => setTypedText(e.target.value)}
           placeholder={strings.typedPlaceholder}
           aria-label={strings.typedPlaceholder}
-          className="w-full min-h-[44px] pl-3.5 pr-24 py-2.5 rounded-xl bg-black/45 border border-white/15 text-xs text-white placeholder-white/45 focus:outline-none focus:border-[#E85D43] transition-colors"
+          className="w-full min-h-[44px] pl-3.5 pr-24 py-2.5 rounded-xl bg-[#F4F8F9] border border-slate-200 text-xs text-[#0A2540] placeholder-slate-400 focus:outline-none focus:border-[#E85D43] focus:bg-white transition-colors"
         />
         <button
           type="submit"
           disabled={isLoading}
-          className="absolute right-1.5 top-1.5 min-h-[32px] px-3 py-1.5 rounded-lg bg-[#007791] hover:bg-[#0088A8] disabled:opacity-60 text-white text-xs font-bold transition-colors flex items-center gap-1 shadow"
+          className="absolute right-1.5 top-1.5 min-h-[32px] px-3 py-1.5 rounded-lg bg-[#007791] hover:bg-[#00637A] disabled:opacity-60 text-white text-xs font-bold transition-colors flex items-center gap-1 shadow-xs"
         >
           <span>{strings.askBtn}</span>
           <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />

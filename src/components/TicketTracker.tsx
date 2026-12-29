@@ -45,18 +45,18 @@ export function TicketTracker({
   return (
     <div
       id="ticket-tracker"
-      className="md:col-span-7 glass-card rounded-2xl p-4 sm:p-5 border border-white/10"
+      className="md:col-span-7 glass-card rounded-2xl p-4 sm:p-5 border border-slate-200/90 shadow-sm"
     >
       <div className="flex items-center justify-between gap-2 mb-3">
         <div className="flex items-center gap-2">
-          <span className="p-1.5 rounded-lg bg-teal-500/20 text-teal-300">
+          <span className="p-1.5 rounded-lg bg-[#007791]/10 text-[#007791]">
             <ClipboardCheck className="w-4 h-4" aria-hidden="true" />
           </span>
-          <h3 className="text-sm sm:text-base font-extrabold text-white">
+          <h3 className="text-sm sm:text-base font-extrabold text-[#0A2540]">
             {strings.title}
           </h3>
         </div>
-        <span className="text-[11px] text-white/55">Mandal Verification Queue</span>
+        <span className="text-[11px] text-slate-500">Mandal Verification Queue</span>
       </div>
 
       <form onSubmit={handleSubmit} className="flex gap-2 mb-3">
@@ -66,33 +66,33 @@ export function TicketTracker({
           onChange={(e) => setInputId(e.target.value)}
           placeholder={strings.placeholder}
           aria-label={strings.placeholder}
-          className="flex-1 min-h-[42px] px-3 py-2 rounded-xl bg-[#1E293B] border border-white/15 text-xs text-white placeholder-white/45 focus:outline-none focus:border-teal-400"
+          className="flex-1 min-h-[42px] px-3 py-2 rounded-xl bg-[#F4F8F9] border border-slate-300 text-xs text-[#0A2540] placeholder-slate-400 focus:outline-none focus:border-[#007791] focus:bg-white"
         />
         <button
           type="submit"
           disabled={ticketLoading}
-          className="min-h-[42px] px-4 py-2 rounded-xl bg-[#007791] hover:bg-[#0088A8] disabled:opacity-60 text-white text-xs font-bold transition-colors"
+          className="min-h-[42px] px-4 py-2 rounded-xl bg-[#007791] hover:bg-[#00637A] disabled:opacity-60 text-white text-xs font-bold transition-colors"
         >
           {ticketLoading ? "..." : strings.trackBtn}
         </button>
       </form>
 
       {ticketError && (
-        <div className="mb-3 p-2.5 rounded-xl bg-rose-500/15 border border-rose-500/35 text-xs text-rose-200">
+        <div className="mb-3 p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-800">
           {ticketError}
         </div>
       )}
 
       {activeTicket && (
-        <div className="p-3.5 rounded-xl bg-black/30 border border-white/10 space-y-3">
+        <div className="p-3.5 rounded-xl bg-[#F4F8F9] border border-slate-200 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <span className="text-[10px] text-white/55 block">Active Ticket:</span>
-              <div className="text-xs sm:text-sm font-mono font-bold text-teal-300">
+              <span className="text-[10px] text-slate-500 block">Active Ticket:</span>
+              <div className="text-xs sm:text-sm font-mono font-bold text-[#007791]">
                 {activeTicket.id}
               </div>
             </div>
-            <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-200 border border-amber-500/35">
+            <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-300">
               {activeTicket.stage.replace("_", " ")}
             </span>
           </div>
@@ -106,21 +106,21 @@ export function TicketTracker({
                   key={stage.id}
                   className={`p-2 rounded-lg border text-[10px] ${
                     done
-                      ? "bg-emerald-500/20 border-emerald-500/40 text-emerald-200"
+                      ? "bg-emerald-50 border-emerald-200 text-emerald-800"
                       : current
-                        ? "bg-amber-500/20 border-amber-500/40 text-amber-200"
-                        : "bg-white/5 border-white/10 text-white/45"
+                        ? "bg-amber-50 border-amber-300 text-amber-900"
+                        : "bg-white border-slate-200 text-slate-500"
                   }`}
                 >
                   <div className="font-bold">{stage.title}</div>
-                  <div className="text-[9px] opacity-75">{stage.sub}</div>
+                  <div className="text-[9px] opacity-80">{stage.sub}</div>
                 </div>
               );
             })}
           </div>
 
           {activeTicket.officerNote && (
-            <div className="text-[11px] text-white/70 border-t border-white/10 pt-2">
+            <div className="text-[11px] text-slate-600 border-t border-slate-200 pt-2">
               Note: {activeTicket.officerNote}
             </div>
           )}

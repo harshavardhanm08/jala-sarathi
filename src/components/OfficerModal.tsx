@@ -121,14 +121,14 @@ export function OfficerModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="officerModalHeading"
-      className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 bg-[#0A2540]/55 backdrop-blur-sm flex items-center justify-center p-4"
     >
-      <div className="glass-card rounded-2xl border border-teal-500/40 max-w-lg w-full p-5 shadow-2xl relative">
+      <div className="bg-white rounded-2xl border border-slate-200 max-w-lg w-full p-5 shadow-2xl relative text-[#1E293B]">
         <button
           type="button"
           onClick={onClose}
           aria-label="Close officer portal"
-          className="absolute top-4 right-4 text-white/70 hover:text-white p-1.5 rounded-lg"
+          className="absolute top-4 right-4 text-slate-500 hover:text-[#0A2540] p-1.5 rounded-lg"
         >
           <X className="w-5 h-5" aria-hidden="true" />
         </button>
@@ -140,17 +140,17 @@ export function OfficerModal({
                 <Lock className="w-4 h-4" aria-hidden="true" />
               </div>
               <div>
-                <h3 id="officerModalHeading" className="text-base font-bold text-white">
+                <h3 id="officerModalHeading" className="text-base font-bold text-[#0A2540]">
                   Fishery Development Officer (FDO) Portal
                 </h3>
-                <p className="text-xs text-white/60">
+                <p className="text-xs text-slate-500">
                   Mandal &amp; Coastal Zone Verification Desk
                 </p>
               </div>
             </div>
 
             {session && !session.configured && (
-              <div className="p-2.5 rounded-xl bg-amber-500/15 border border-amber-500/35 text-xs text-amber-200">
+              <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-300 text-xs text-amber-900">
                 Server lock active: set <code>OFFICER_PASSWORD</code> in server
                 environment variables to enable officer sign-in.
               </div>
@@ -159,7 +159,7 @@ export function OfficerModal({
             <div>
               <label
                 htmlFor="officerPasswordInput"
-                className="text-xs text-white/80 block mb-1"
+                className="text-xs font-semibold text-[#0A2540] block mb-1"
               >
                 Officer Passcode
               </label>
@@ -170,10 +170,10 @@ export function OfficerModal({
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Enter server-configured officer passcode"
-                className="w-full min-h-[42px] px-3 py-2 rounded-xl bg-[#1E293B] border border-white/20 text-white text-xs focus:outline-none focus:border-teal-400"
+                className="w-full min-h-[42px] px-3 py-2 rounded-xl bg-[#F4F8F9] border border-slate-300 text-[#0A2540] text-xs focus:outline-none focus:border-[#007791] focus:bg-white"
               />
               {errorMsg && (
-                <div className="text-xs text-rose-400 mt-1.5">{errorMsg}</div>
+                <div className="text-xs text-rose-600 font-medium mt-1.5">{errorMsg}</div>
               )}
             </div>
 
@@ -181,14 +181,14 @@ export function OfficerModal({
               <button
                 type="button"
                 onClick={onClose}
-                className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs text-white"
+                className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-[#1E293B]"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={loading || !password}
-                className="min-h-[38px] px-4 py-1.5 rounded-xl bg-[#007791] hover:bg-[#0088A8] disabled:opacity-60 text-xs font-bold text-white"
+                className="min-h-[38px] px-4 py-1.5 rounded-xl bg-[#007791] hover:bg-[#00637A] disabled:opacity-60 text-xs font-bold text-white"
               >
                 {loading ? "Verifying..." : "Unlock Portal"}
               </button>
@@ -196,26 +196,26 @@ export function OfficerModal({
           </form>
         ) : (
           <div className="space-y-4">
-            <div className="flex items-center justify-between border-b border-white/10 pb-2.5 pr-8">
+            <div className="flex items-center justify-between border-b border-slate-200 pb-2.5 pr-8">
               <div className="flex items-center gap-2">
-                <span className="w-2.5 h-2.5 rounded-full bg-emerald-400" />
-                <h3 id="officerModalHeading" className="text-sm font-bold text-white">
+                <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
+                <h3 id="officerModalHeading" className="text-sm font-bold text-[#0A2540]">
                   FDO Officer Console • Verified
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={handleLogout}
-                className="text-xs text-rose-300 hover:underline"
+                className="text-xs font-semibold text-rose-600 hover:underline"
               >
                 Log Out
               </button>
             </div>
 
-            <div className="p-3 rounded-xl bg-[#1E293B] border border-white/10 space-y-2">
-              <div className="text-xs font-bold text-white flex items-center justify-between">
+            <div className="p-3 rounded-xl bg-[#F4F8F9] border border-slate-200 space-y-2">
+              <div className="text-xs font-bold text-[#0A2540] flex items-center justify-between">
                 <span>Harbour Alert Override:</span>
-                <span className="text-[11px] text-amber-300">
+                <span className="text-[11px] text-[#007791]">
                   {HARBOURS[activeHarbourId].nameEn}
                 </span>
               </div>
@@ -223,28 +223,28 @@ export function OfficerModal({
                 <button
                   type="button"
                   onClick={() => void handleSetAdvisory("GREEN")}
-                  className="min-h-[34px] p-1.5 rounded-lg bg-emerald-500/20 border border-emerald-500/40 text-emerald-200 font-bold"
+                  className="min-h-[34px] p-1.5 rounded-lg bg-emerald-50 border border-emerald-300 text-emerald-800 font-bold"
                 >
                   GREEN
                 </button>
                 <button
                   type="button"
                   onClick={() => void handleSetAdvisory("YELLOW")}
-                  className="min-h-[34px] p-1.5 rounded-lg bg-amber-500/20 border border-amber-500/40 text-amber-200 font-bold"
+                  className="min-h-[34px] p-1.5 rounded-lg bg-amber-50 border border-amber-300 text-amber-800 font-bold"
                 >
                   YELLOW
                 </button>
                 <button
                   type="button"
                   onClick={() => void handleSetAdvisory("RED")}
-                  className="min-h-[34px] p-1.5 rounded-lg bg-rose-500/20 border border-rose-500/40 text-rose-200 font-bold"
+                  className="min-h-[34px] p-1.5 rounded-lg bg-rose-50 border border-rose-300 text-rose-800 font-bold"
                 >
                   RED
                 </button>
                 <button
                   type="button"
                   onClick={() => void handleSetAdvisory(null)}
-                  className="min-h-[34px] p-1.5 rounded-lg bg-white/10 border border-white/20 text-white/85 font-semibold"
+                  className="min-h-[34px] p-1.5 rounded-lg bg-white border border-slate-300 text-slate-700 font-semibold"
                 >
                   Clear
                 </button>
@@ -252,18 +252,18 @@ export function OfficerModal({
             </div>
 
             <div className="space-y-2">
-              <div className="text-xs font-bold text-white/85">
+              <div className="text-xs font-bold text-[#0A2540]">
                 Draft Relief Tickets ({session.tickets.length}):
               </div>
               <div className="max-h-52 overflow-y-auto space-y-2 pr-1">
                 {session.tickets.map((t) => (
                   <div
                     key={t.id}
-                    className="p-2.5 rounded-xl bg-black/35 border border-white/10 flex flex-wrap items-center justify-between gap-2 text-xs"
+                    className="p-2.5 rounded-xl bg-[#F4F8F9] border border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs"
                   >
                     <div>
-                      <div className="font-mono font-bold text-teal-300">{t.id}</div>
-                      <div className="text-[11px] text-white/60">
+                      <div className="font-mono font-bold text-[#007791]">{t.id}</div>
+                      <div className="text-[11px] text-slate-500">
                         {HARBOURS[t.harbourId].shortName} • {t.stage}
                       </div>
                     </div>
@@ -273,7 +273,7 @@ export function OfficerModal({
                       onChange={(e) =>
                         void handleAdvanceTicket(t, e.target.value as TicketStage)
                       }
-                      className="px-2 py-1 rounded-lg bg-[#1E293B] border border-white/15 text-xs text-white"
+                      className="px-2 py-1 rounded-lg bg-white border border-slate-300 text-xs text-[#0A2540]"
                     >
                       <option value="DRAFTED">DRAFTED</option>
                       <option value="FIELD_VISIT">FIELD_VISIT</option>
@@ -289,7 +289,7 @@ export function OfficerModal({
               <button
                 type="button"
                 onClick={onClose}
-                className="min-h-[38px] px-4 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs text-white font-medium"
+                className="min-h-[38px] px-4 py-1.5 rounded-xl bg-[#0A2540] hover:bg-[#1E293B] text-xs text-white font-semibold"
               >
                 Done
               </button>

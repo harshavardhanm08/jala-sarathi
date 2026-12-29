@@ -46,10 +46,10 @@ export function SpecialistNotesPanel(props: SpecialistNotesPanelProps) {
 
   return (
     <div className="flex flex-col gap-3.5">
-      <div className="glass-card rounded-2xl p-3 border border-white/10 flex items-center justify-between gap-2">
+      <div className="glass-card rounded-2xl p-3 border border-slate-200/90 shadow-sm flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
           <span className="w-2.5 h-2.5 rounded-full bg-[#E85D43] shrink-0" />
-          <span className="text-xs font-extrabold uppercase tracking-wider text-white truncate">
+          <span className="text-xs font-extrabold uppercase tracking-wider text-[#0A2540]">
             {strings.callNotesTitle}
           </span>
         </div>
@@ -66,8 +66,8 @@ export function SpecialistNotesPanel(props: SpecialistNotesPanelProps) {
                 onClick={() => props.onSelectSpecialist(tab.id)}
                 className={`min-h-[32px] px-2.5 py-1 rounded-lg font-bold transition-colors ${
                   active
-                    ? "bg-[#E85D43] text-white shadow"
-                    : "text-white/75 hover:text-white hover:bg-white/5"
+                    ? "bg-[#E85D43] text-white shadow-xs"
+                    : "text-slate-600 hover:text-[#0A2540] hover:bg-slate-100"
                 }`}
               >
                 {tab.label}

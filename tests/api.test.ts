@@ -48,7 +48,7 @@ describe("Jala Sarathi API routes", () => {
     const cases = [
       { language: "te", query: "ఈరోజు విశాఖపట్నం నుండి సముద్రానికి వెళ్లవచ్చా?", expected: "marine" },
       { language: "teng", query: "Eeroju Vanjaram rate entha? 620 offer", expected: "market" },
-      { language: "en", query: "Check Matsyakarula Sevalo 20000 relief", expected: "governance" },
+      { language: "en", query: "Check Matsyakarula Sevalo 20000 fishing ban relief eligibility", expected: "governance" },
     ] as const;
 
     for (const c of cases) {

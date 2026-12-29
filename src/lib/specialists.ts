@@ -443,31 +443,6 @@ export function getGovernanceAdvisory(
 
 function detectSpecialist(query: string): SpecialistId {
   const q = query.toLowerCase();
-  const marketKeywords = [
-    "price",
-    "rate",
-    "fish",
-    "vanjaram",
-    "pomfret",
-    "prawn",
-    "sardine",
-    "mackerel",
-    "buyer",
-    "offer",
-    "market",
-    "ధర",
-    "రేటు",
-    "చేప",
-    "వంజరం",
-    "రొయ్య",
-    "వ్యాపారి",
-    "entha",
-    "konukkuntunnadu",
-  ];
-  if (marketKeywords.some((kw) => q.includes(kw))) {
-    return "market";
-  }
-
   const govKeywords = [
     "scheme",
     "relief",
@@ -495,6 +470,30 @@ function detectSpecialist(query: string): SpecialistId {
   ];
   if (govKeywords.some((kw) => q.includes(kw))) {
     return "governance";
+  }
+
+  const marketKeywords = [
+    "price",
+    "rate",
+    "vanjaram",
+    "pomfret",
+    "prawn",
+    "sardine",
+    "mackerel",
+    "buyer",
+    "offer",
+    "market",
+    "ధర",
+    "రేటు",
+    "చేప",
+    "వంజరం",
+    "రొయ్య",
+    "వ్యాపారి",
+    "entha",
+    "konukkuntunnadu",
+  ];
+  if (marketKeywords.some((kw) => q.includes(kw)) || /\bfish\b/.test(q)) {
+    return "market";
   }
 
   return "marine";
