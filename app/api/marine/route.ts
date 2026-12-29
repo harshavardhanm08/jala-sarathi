@@ -12,7 +12,8 @@ export async function GET(req:Request){
   const m=await fetch(`https://marine-api.open-meteo.com/v1/marine?latitude=${h.lat}&longitude=${h.lon}&hourly=wave_height&forecast_days=3&timezone=Asia%2FKolkata`,{next:{revalidate:900}});
   if(!w.ok||!m.ok) throw new Error('upstream');
   const wj=await w.json(), mj=await m.json();
-  const pick=(time:string)=>{const times=wj.hourly.time as string[];let i=time?times.findIndex(t=>t.startsWith(time.slice(0,13))):0;if(i<0)i=0;return {time:times[i],wind:Math.round(wj.hourly.wind_speed_10m[i]||0),gust:Math.round(wj.hourly.wind_gusts_10m[i]||0),rain:wj.hourly.precipitation[i]||0,wave:mj.hourly.wave_height?.[i]??0};};
+  const nowIst=new Date(Date.now()+330*60*1000).toISOString().slice(0,13);
+  const pick=(time:string)=>{const times=wj.hourly.time as string[];const target=(time||nowIst).slice(0,13);let i=times.findIndex(t=>t.startsWith(target));if(i<0)i=0;return {time:times[i],wind:Math.round(wj.hourly.wind_speed_10m[i]||0),gust:Math.round(wj.hourly.wind_gusts_10m[i]||0),rain:wj.hourly.precipitation[i]||0,wave:mj.hourly.wave_height?.[i]??0};};
   const departure=pick(dep), retWin=pick(ret||dep);
   const worst={wind:Math.max(departure.wind,retWin.wind),gust:Math.max(departure.gust,retWin.gust),wave:Math.max(departure.wave,retWin.wave),rain:Math.max(departure.rain,retWin.rain)};
   return NextResponse.json({harbour:h,departure,return:retWin,...marineLevel(worst),label:'LIVE VERIFIED',source:'Open-Meteo marine + weather APIs',retrievedAt:new Date().toISOString(),official:'https://mausam.imd.gov.in',incois:'https://incois.gov.in',disclaimer:'Advisory only. Official IMD/INCOIS warnings override. Green means no relevant warning found in retrieved data, never safe to go.'});
