@@ -9,8 +9,7 @@ export function Footer() {
         <div>
           <div className="font-bold text-[#0A2540] flex flex-wrap items-center gap-2">
             <span>
-              © 2026 Team Keyboard Smashers AG-116 • Jala Sarathi (జల సారథి) •
-              AGENTRON Prototype
+              © 2026 Team Keyboard Smashers AG-116 • Jala Sarathi (జల సారథి)
             </span>
             <span className="text-[10px] px-2 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200 font-semibold">
               Advisory Only
