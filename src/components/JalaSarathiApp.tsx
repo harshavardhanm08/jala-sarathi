@@ -1,0 +1,180 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { AgentPipelineTrace } from "@/components/AgentPipelineTrace";
+import { Footer } from "@/components/Footer";
+import { HarbourDawnScene } from "@/components/HarbourDawnScene";
+import { HarbourMapStrip } from "@/components/HarbourMapStrip";
+import { OfficerModal } from "@/components/OfficerModal";
+import { SpecialistNotesPanel } from "@/components/SpecialistNotesPanel";
+import { StatsAndSafety } from "@/components/StatsAndSafety";
+import { TicketTracker } from "@/components/TicketTracker";
+import { TopHeader } from "@/components/TopHeader";
+import { VoiceCallCard } from "@/components/VoiceCallCard";
+import { useJalaSarathi } from "@/hooks/useJalaSarathi";
+import { useVoiceCall } from "@/hooks/useVoiceCall";
+
+export function JalaSarathiApp() {
+  const js = useJalaSarathi();
+  const voice = useVoiceCall(js.language);
+  const [officerOpen, setOfficerOpen] = useState(false);
+
+  useEffect(() => {
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("/sw.js").catch(() => {
+        // Ignore registration errors in dev/restricted environments
+      });
+    }
+  }, []);
+
+  const handleSubmitQuery = async (query: string) => {
+    const res = await js.askQuestion(query);
+    if (res?.voiceText) {
+      void voice.speakText(res.voiceText);
+    }
+  };
+
+  const handleToggleMic = () => {
+    void voice.toggleListening((transcript) => {
+      void handleSubmitQuery(transcript);
+    });
+  };
+
+  const handleHearAgain = () => {
+    const fallbackText =
+      js.lastVoiceReply ||
+      js.marineMap[js.harbourId]?.summary[js.language] ||
+      "Jala Sarathi is ready.";
+    void voice.speakText(fallbackText);
+  };
+
+  const handleEndCall = () => {
+    voice.resetTimer();
+    js.clearTranscript();
+  };
+
+  return (
+    <div className="min-h-screen flex flex-col bg-[#071728] text-[#F4F8F9] overflow-x-hidden">
+      <TopHeader
+        language={js.language}
+        onChangeLanguage={js.changeLanguage}
+        onOpenOfficer={() => setOfficerOpen(true)}
+      />
+
+      <main className="flex-1 max-w-7xl mx-auto w-full p-3 sm:p-5 lg:p-6 grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <section
+          aria-label="Harbour status and agent pipeline"
+          className="lg:col-span-5 flex flex-col gap-4 min-w-0"
+        >
+          <HarbourDawnScene
+            harbourId={js.harbourId}
+            language={js.language}
+            forecast={js.marineMap[js.harbourId]}
+            vhfChimeEnabled={voice.vhfChimeEnabled}
+            onToggleVhfChime={() =>
+              voice.setVhfChimeEnabled(!voice.vhfChimeEnabled)
+            }
+          />
+          <HarbourMapStrip
+            activeHarbourId={js.harbourId}
+            language={js.language}
+            marineMap={js.marineMap}
+            onSelectHarbour={(id) => void js.selectHarbour(id)}
+          />
+          <AgentPipelineTrace
+            language={js.language}
+            pipeline={js.pipeline}
+            isLoading={js.isLoading}
+          />
+        </section>
+
+        <section
+          aria-label="Voice harbour companion"
+          className="lg:col-span-4 flex flex-col gap-4 min-w-0"
+        >
+          <VoiceCallCard
+            language={js.language}
+            activeSpecialist={js.activeSpecialist}
+            transcript={js.transcript}
+            followUps={js.followUps}
+            isListening={voice.isListening}
+            isSpeaking={voice.isSpeaking}
+            isLoading={js.isLoading}
+            callSeconds={voice.callSeconds}
+            voiceNotice={voice.voiceNotice}
+            errorMessage={js.errorMessage}
+            onToggleMic={handleToggleMic}
+            onHearAgain={handleHearAgain}
+            onEndCall={handleEndCall}
+            onSubmitQuery={(q) => void handleSubmitQuery(q)}
+          />
+        </section>
+
+        <section
+          aria-label="Specialist live call notes"
+          className="lg:col-span-3 flex flex-col gap-4 min-w-0"
+        >
+          <SpecialistNotesPanel
+            language={js.language}
+            harbourId={js.harbourId}
+            activeSpecialist={js.activeSpecialist}
+            onSelectSpecialist={js.setActiveSpecialist}
+            forecast={js.marineMap[js.harbourId]}
+            departureTime={js.departureTime}
+            returnTime={js.returnTime}
+            onChangeDeparture={(val) => {
+              js.setDepartureTime(val);
+              void js.fetchMarineForHarbour(js.harbourId, val, js.returnTime);
+            }}
+            onChangeReturn={(val) => {
+              js.setReturnTime(val);
+              void js.fetchMarineForHarbour(js.harbourId, js.departureTime, val);
+            }}
+            marketData={js.marketData}
+            selectedFishId={js.selectedFishId}
+            onSelectFish={(fishId) => {
+              js.setSelectedFishId(fishId);
+              void js.fetchMarket(js.harbourId, fishId);
+            }}
+            onCompareOffer={(offerInr) => {
+              void js.fetchMarket(js.harbourId, js.selectedFishId, offerInr);
+            }}
+            governanceData={js.governanceData}
+            checklist={js.checklist}
+            ticketLoading={js.ticketLoading}
+            onChangeChecklist={(next) => {
+              js.setChecklist(next);
+              void js.fetchGovernance(next);
+            }}
+            onCreateTicket={() => {
+              void js.createDraftTicket("motorized");
+            }}
+          />
+        </section>
+      </main>
+
+      <section
+        aria-label="Ticket tracker and architecture safety"
+        className="max-w-7xl mx-auto w-full p-3 sm:p-5 lg:p-6 pt-0 grid grid-cols-1 md:grid-cols-12 gap-5"
+      >
+        <TicketTracker
+          language={js.language}
+          activeTicket={js.activeTicket}
+          ticketLoading={js.ticketLoading}
+          ticketError={js.ticketError}
+          onTrackTicket={(id) => void js.trackTicket(id)}
+        />
+        <StatsAndSafety />
+      </section>
+
+      <Footer />
+
+      <OfficerModal
+        isOpen={officerOpen}
+        activeHarbourId={js.harbourId}
+        onClose={() => setOfficerOpen(false)}
+        onAdvisoryUpdated={() => void js.refreshAllHarbours()}
+      />
+    </div>
+  );
+}

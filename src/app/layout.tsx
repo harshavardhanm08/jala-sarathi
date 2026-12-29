@@ -1,0 +1,92 @@
+import type { Metadata, Viewport } from "next";
+import { Noto_Sans_Telugu, Plus_Jakarta_Sans } from "next/font/google";
+import "./globals.css";
+
+const jakarta = Plus_Jakarta_Sans({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700", "800"],
+  variable: "--font-jakarta",
+  display: "swap",
+});
+
+const notoTelugu = Noto_Sans_Telugu({
+  subsets: ["telugu"],
+  weight: ["400", "500", "600", "700", "800"],
+  variable: "--font-telugu",
+  display: "swap",
+});
+
+const siteUrl =
+  process.env.NEXT_PUBLIC_SITE_URL?.trim() || "https://jala-sarathi.vercel.app";
+
+export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
+  title: "Jala Sarathi | జల సారథి — Can I go to sea today? Ask by voice.",
+  description:
+    "Dawn voice harbour companion for Andhra Pradesh fishers. One voice agent with three specialists: Marine safety, Market price benchmarks, and Matsyakarula Sevalo governance support.",
+  applicationName: "Jala Sarathi",
+  alternates: {
+    canonical: "/",
+  },
+  manifest: "/manifest.webmanifest",
+  openGraph: {
+    title: "Jala Sarathi — Can I go to sea today? Ask by voice.",
+    description:
+      "Voice-first Telugu, Tenglish, and English harbour companion for Andhra Pradesh fishers. Track 02 Fisheries • Team Keyboard Smashers AG-116.",
+    url: "/",
+    siteName: "Jala Sarathi",
+    locale: "en_IN",
+    type: "website",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Jala Sarathi — Can I go to sea today? Ask by voice.",
+    description:
+      "One voice agent, three specialists: Marine, Market, Governance for AP coastal harbours.",
+  },
+  icons: {
+    icon: "/icons/icon.svg",
+    apple: "/icons/icon.svg",
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#0A2540",
+  width: "device-width",
+  initialScale: 1,
+};
+
+export default function RootLayout({
+  children,
+}: Readonly<{
+  children: React.ReactNode;
+}>) {
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    name: "Jala Sarathi",
+    alternateName: "జల సారథి",
+    description:
+      "Dawn voice harbour companion for Andhra Pradesh fishers with Marine, Market, and Governance specialists.",
+    applicationCategory: "UtilitiesApplication",
+    operatingSystem: "Any",
+    inLanguage: ["te", "en"],
+    offers: {
+      "@type": "Offer",
+      price: "0",
+      priceCurrency: "INR",
+    },
+  };
+
+  return (
+    <html lang="te" className={`${jakarta.variable} ${notoTelugu.variable}`}>
+      <body className="antialiased selection:bg-[#E85D43] selection:text-white">
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        />
+        {children}
+      </body>
+    </html>
+  );
+}
