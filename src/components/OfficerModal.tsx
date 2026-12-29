@@ -16,6 +16,7 @@ interface OfficerModalProps {
   activeHarbourId: HarbourId;
   onClose: () => void;
   onAdvisoryUpdated: () => void;
+  onTicketUpdated?: (ticket: ReliefTicket) => void;
 }
 
 export function OfficerModal({
@@ -23,6 +24,7 @@ export function OfficerModal({
   activeHarbourId,
   onClose,
   onAdvisoryUpdated,
+  onTicketUpdated,
 }: OfficerModalProps) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -116,6 +118,11 @@ export function OfficerModal({
       }),
     });
     if (res.ok) {
+      const data = (await res.json()) as { ticket?: ReliefTicket };
+      if (data.ticket) {
+        onTicketUpdated?.(data.ticket);
+      }
+      setStatusMsg(`Updated ${ticket.id} to ${stage.replace("_", " ")}.`);
       await loadSession();
     }
   };

@@ -269,6 +269,7 @@ export function JalaSarathiApp() {
         activeHarbourId={js.harbourId}
         onClose={() => setOfficerOpen(false)}
         onAdvisoryUpdated={() => void js.refreshAllHarbours()}
+        onTicketUpdated={js.syncTicketFromOfficer}
       />
     </div>
   );

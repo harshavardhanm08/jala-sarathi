@@ -521,6 +521,11 @@ export function useJalaSarathi() {
     }
   }, []);
 
+  const syncTicketFromOfficer = useCallback((updated: ReliefTicket) => {
+    setActiveTicket(updated);
+    setTicketError(null);
+  }, []);
+
   const clearTranscript = useCallback(() => {
     setTranscript([
       {
@@ -570,6 +575,7 @@ export function useJalaSarathi() {
     ticketLoading,
     createDraftTicket,
     trackTicket,
+    syncTicketFromOfficer,
     backendStatus,
   };
 }
