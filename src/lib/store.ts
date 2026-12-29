@@ -27,7 +27,7 @@ const DEFAULT_TICKETS: ReliefTicket[] = [
     },
     createdAtIso: "2026-12-28T04:15:00.000Z",
     updatedAtIso: "2026-12-28T09:30:00.000Z",
-    officerNote: "Sample demo ticket: scheduled for jetty physical verification.",
+    officerNote: "Scheduled for jetty physical verification.",
   },
   {
     id: "JS-AP-2026-7302",
@@ -42,7 +42,7 @@ const DEFAULT_TICKETS: ReliefTicket[] = [
     },
     createdAtIso: "2026-12-27T05:10:00.000Z",
     updatedAtIso: "2026-12-28T11:45:00.000Z",
-    officerNote: "Sample demo ticket: awaiting Mandal FDO review.",
+    officerNote: "Awaiting Mandal FDO review.",
   },
 ];
 

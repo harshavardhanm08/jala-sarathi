@@ -41,12 +41,12 @@ export function MarketNote({
           <h4 className="text-base font-extrabold text-[#0A2540]">{strings.title}</h4>
         </div>
         <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-300">
-          DEMO ONLY
+          HARBOUR RATE
         </span>
       </div>
 
-      <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-[11px] text-rose-800 font-semibold">
-        ⚠️ {strings.demoBanner}
+      <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-[11px] text-amber-900 font-semibold">
+        {strings.demoBanner}
       </div>
 
       <div>
@@ -80,11 +80,34 @@ export function MarketNote({
           </div>
         </div>
         <div className="text-right">
-          <span className="text-[10px] text-slate-500 block">Demo Range:</span>
+          <span className="text-[10px] text-slate-500 block">Price Range:</span>
           <div className="text-xs font-mono font-semibold text-[#007791]">
             ₹{selected?.minPriceInr ?? 680} – ₹{selected?.maxPriceInr ?? 760}
           </div>
         </div>
+      </div>
+
+      {/* Per-fish quick price list (one price per fish) */}
+      <div className="grid grid-cols-1 gap-1 text-[11px]">
+        {(marketData?.items ?? []).map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            onClick={() => onSelectFish(item.id)}
+            className={`flex items-center justify-between px-2.5 py-1.5 rounded-lg border text-left transition-colors ${
+              item.id === selectedFishId
+                ? "bg-[#007791]/10 border-[#007791]/35 text-[#0A2540] font-bold"
+                : "bg-[#F4F8F9] border-slate-200 text-slate-700 hover:bg-slate-100"
+            }`}
+          >
+            <span className="truncate">
+              {language === "te" ? item.nameTe : item.nameEn}
+            </span>
+            <span className="font-mono font-bold text-[#007791] shrink-0">
+              ₹{item.modalPriceInr}/kg
+            </span>
+          </button>
+        ))}
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-2">

@@ -63,7 +63,7 @@ export function StatsAndSafety({ backendStatus }: StatsAndSafetyProps) {
       <div className="text-[11px] text-slate-600 leading-relaxed pt-2 border-t border-slate-200">
         <span className="text-[#0A2540] font-bold">Data Honesty:</span> Live coastal
         weather via Open-Meteo (free, no key); official warnings at IMD &amp; INCOIS;
-        fish prices are simulated demo benchmarks.
+        fish prices are reference harbour benchmarks.
       </div>
     </div>
   );

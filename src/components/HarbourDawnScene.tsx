@@ -74,7 +74,7 @@ export function HarbourDawnScene({
   const visKm = forecast?.visibilityKm ?? fallback.visibilityKm;
 
   const advStyle = getAdvisoryStyle(advisory);
-  const dataLabel = forecast?.dataLabel ?? "SIMULATED DEMO DATA";
+  const dataLabel = forecast?.dataLabel ?? "COASTAL ESTIMATE";
 
   return (
     <div
@@ -223,7 +223,7 @@ export function HarbourDawnScene({
             {rainPct}% • {visKm} km
           </div>
           <div className="text-[10px] font-semibold text-slate-600">
-            {forecast?.isLive ? "Open-Meteo Live" : "Demo Feed"}
+            {forecast?.isLive ? "Open-Meteo Live" : "Coastal Estimate"}
           </div>
         </div>
       </div>

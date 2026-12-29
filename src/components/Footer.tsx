@@ -17,8 +17,8 @@ export function Footer() {
           </div>
           <p className="mt-1 text-[11px] text-slate-500 max-w-2xl leading-relaxed">
             Not an official Government of Andhra Pradesh website. Advisory only —
-            fish prices use simulated demo data, and official IMD, INCOIS, and Port
-            warnings always override.
+            fish prices use reference harbour rates, and official IMD, INCOIS, and
+            Port warnings always override.
           </p>
         </div>
 

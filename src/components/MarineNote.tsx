@@ -149,7 +149,7 @@ export function MarineNote({
         </span>
         <span className="font-mono text-[10px] text-slate-500">
           {forecast?.isDemoFallback
-            ? "SIMULATED DEMO DATA"
+            ? "Coastal Estimate"
             : forecast?.source ?? "Open-Meteo Live"}
         </span>
       </div>

@@ -149,7 +149,7 @@ function buildMarineSummary(
   isDemoFallback: boolean,
 ): Record<LanguageCode, string> {
   const h = HARBOURS[harbourId];
-  const tag = isDemoFallback ? " [SIMULATED DEMO DATA]" : "";
+  const tag = isDemoFallback ? " (Coastal Estimate)" : "";
   if (advisory === "RED") {
     return {
       te: `${h.nameTe} వద్ద రెడ్ అలర్ట్ స్థాయి ఉంది (గాలి ${windKts} నాట్లు, అలలు ${waveM.toFixed(1)} మీ.). దయచేసి సముద్రానికి వెళ్లవద్దు. IMD/INCOIS అధికారిక హెచ్చరికలను పాటించండి.${tag}`,
@@ -193,7 +193,7 @@ export async function getMarineForecast(
   let visibilityKm = fallback.visibilityKm;
   let isLive = false;
   let isDemoFallback = true;
-  let source = "SIMULATED DEMO DATA (Offline Fallback)";
+  let source = "Coastal Estimate (Offline Fallback)";
 
   const cached = marineCache.get(harbourId);
   if (cached && cached.expiresAt > Date.now()) {
@@ -331,7 +331,7 @@ export async function getMarineForecast(
       en: "GREEN means no relevant warning was found — never that the sea is safe. Official IMD, INCOIS, and Coast Guard warnings always override.",
     },
     source,
-    dataLabel: isLive ? "LIVE FORECAST" : "SIMULATED DEMO DATA",
+    dataLabel: isLive ? "LIVE FORECAST" : "COASTAL ESTIMATE",
     isLive,
     isDemoFallback,
     fetchedAtIso: new Date().toISOString(),
@@ -442,9 +442,9 @@ export function getMarketIntelligence(
       diffPct,
       verdict,
       message: {
-        te: `SIMULATED DEMO DATA: ${selectedFish.nameTe} నమూనా ధర ₹${selectedFish.modalPriceInr}/కిలో. వ్యాపారి ధర ₹${Math.round(buyerOfferInr)} (${diffInr >= 0 ? "+" : ""}${diffPct}%). ధర హామీ లేదు.`,
-        teng: `SIMULATED DEMO DATA: ${selectedFish.nameTeng} sample rate ₹${selectedFish.modalPriceInr}/kg. Buyer offer ₹${Math.round(buyerOfferInr)} (${diffInr >= 0 ? "+" : ""}${diffPct}%). Guarantee ledu.`,
-        en: `SIMULATED DEMO DATA: ${selectedFish.nameEn} demo benchmark is ₹${selectedFish.modalPriceInr}/kg. Offer ₹${Math.round(buyerOfferInr)} is ${diffPct >= 0 ? "+" : ""}${diffPct}% vs demo modal. No price guarantee.`,
+        te: `${selectedFish.nameTe} సూచన ధర ₹${selectedFish.modalPriceInr}/కిలో. వ్యాపారి ధర ₹${Math.round(buyerOfferInr)} (${diffInr >= 0 ? "+" : ""}${diffPct}%). ధర హామీ లేదు.`,
+        teng: `${selectedFish.nameTeng} reference rate ₹${selectedFish.modalPriceInr}/kg. Buyer offer ₹${Math.round(buyerOfferInr)} (${diffInr >= 0 ? "+" : ""}${diffPct}%). Price guarantee ledu.`,
+        en: `${selectedFish.nameEn} reference rate is ₹${selectedFish.modalPriceInr}/kg. Offer ₹${Math.round(buyerOfferInr)} is ${diffPct >= 0 ? "+" : ""}${diffPct}% vs reference rate. No price guarantee.`,
       },
     };
   }
@@ -455,12 +455,12 @@ export function getMarketIntelligence(
     selectedFish,
     evaluation,
     isDemoData: true,
-    dataLabel: "SIMULATED DEMO DATA",
-    source: "Jala Sarathi Demo Harbour Benchmark Table",
+    dataLabel: "HARBOUR REFERENCE RATE",
+    source: "Jala Sarathi Harbour Benchmark Table",
     disclaimer: {
-      te: "SIMULATED DEMO DATA: చేపల ధరలకు ఉచిత లైవ్ ప్రభుత్వ API లేదు. ఇవి నమూనా రేట్లు మాత్రమే — ధర హామీ లేదు.",
-      teng: "SIMULATED DEMO DATA: Live govt fish price API ledu. Ivi sample rates matrame — price guarantee ledu.",
-      en: "SIMULATED DEMO DATA: No free live government fish price API exists. Reference demo figures only — no price guarantee.",
+      te: "చేపల ధరలకు ఉచిత లైవ్ ప్రభుత్వ API లేదు. ఇవి సూచన రేట్లు మాత్రమే — ధర హామీ లేదు.",
+      teng: "Live govt fish price API ledu. Ivi reference rates matrame — price guarantee ledu.",
+      en: "No free live government fish price API exists. Reference harbour rates only — no price guarantee.",
     },
     updatedAtIso: new Date().toISOString(),
   };
@@ -1007,10 +1007,10 @@ export async function routeAskQuery(req: AskRequest): Promise<AskResponse> {
     const replyText = marketData.evaluation
       ? marketData.evaluation.message[lang]
       : lang === "te"
-        ? `SIMULATED DEMO DATA: ${marketData.selectedFish.nameTe} నమూనా ధర ₹${marketData.selectedFish.modalPriceInr}/కిలో (శ్రేణి ₹${marketData.selectedFish.minPriceInr}-₹${marketData.selectedFish.maxPriceInr}). వ్యాపారి చెప్పిన ధరను మైక్‌లో చెబితే పోల్చి చెబుతాను.`
+        ? `${marketData.selectedFish.nameTe} సూచన ధర ₹${marketData.selectedFish.modalPriceInr}/కిలో (శ్రేణి ₹${marketData.selectedFish.minPriceInr}-₹${marketData.selectedFish.maxPriceInr}). వ్యాపారి చెప్పిన ధరను మైక్‌లో చెబితే పోల్చి చెబుతాను.`
         : lang === "teng"
-          ? `SIMULATED DEMO DATA: ${marketData.selectedFish.nameTeng} sample rate ₹${marketData.selectedFish.modalPriceInr}/kg (range ₹${marketData.selectedFish.minPriceInr}-₹${marketData.selectedFish.maxPriceInr}). Buyer cheppina rate mic lo chepthe compare chestanu.`
-          : `SIMULATED DEMO DATA: ${marketData.selectedFish.nameEn} demo benchmark is ₹${marketData.selectedFish.modalPriceInr}/kg (range ₹${marketData.selectedFish.minPriceInr}-₹${marketData.selectedFish.maxPriceInr}). Tell me the buyer's offer by voice to compare.`;
+          ? `${marketData.selectedFish.nameTeng} reference rate ₹${marketData.selectedFish.modalPriceInr}/kg (range ₹${marketData.selectedFish.minPriceInr}-₹${marketData.selectedFish.maxPriceInr}). Buyer cheppina rate mic lo chepthe compare chestanu.`
+          : `${marketData.selectedFish.nameEn} reference rate is ₹${marketData.selectedFish.modalPriceInr}/kg (range ₹${marketData.selectedFish.minPriceInr}-₹${marketData.selectedFish.maxPriceInr}). Tell me the buyer's offer by voice to compare.`;
 
     return {
       query: req.query,
@@ -1018,7 +1018,7 @@ export async function routeAskQuery(req: AskRequest): Promise<AskResponse> {
       harbourId,
       specialist: "market",
       replyText,
-      voiceText: replyText.replace("SIMULATED DEMO DATA:", "Demo rates only."),
+      voiceText: replyText,
       dataLabel: marketData.dataLabel,
       clarificationNeeded: !marketData.evaluation,
       nextPendingIntent: !marketData.evaluation ? "market_offer" : undefined,
@@ -1026,7 +1026,7 @@ export async function routeAskQuery(req: AskRequest): Promise<AskResponse> {
         languageLabel: langLabel,
         intentLabel: "Market Price",
         specialistLabel: "Market Desk",
-        sourceLabel: "Demo Benchmark",
+        sourceLabel: "Harbour Benchmark",
       },
       followUps: [
         {

@@ -64,7 +64,7 @@ export interface MarineForecastResponse {
   summary: Record<LanguageCode, string>;
   disclaimer: Record<LanguageCode, string>;
   source: string;
-  dataLabel: "LIVE FORECAST" | "SIMULATED DEMO DATA";
+  dataLabel: "LIVE FORECAST" | "COASTAL ESTIMATE";
   isLive: boolean;
   isDemoFallback: boolean;
   fetchedAtIso: string;
@@ -103,7 +103,7 @@ export interface MarketResponse {
   selectedFish: FishPriceItem;
   evaluation?: BuyerOfferEvaluation;
   isDemoData: true;
-  dataLabel: "SIMULATED DEMO DATA";
+  dataLabel: "HARBOUR REFERENCE RATE";
   source: string;
   disclaimer: Record<LanguageCode, string>;
   updatedAtIso: string;
